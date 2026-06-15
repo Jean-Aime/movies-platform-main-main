@@ -3,6 +3,8 @@ import { Password } from '@convex-dev/auth/providers/Password';
 import { DataModel } from './_generated/dataModel';
 import { MutationCtx } from './_generated/server';
 
+const ADMIN_EMAIL = 'admin@streamvault.com';
+
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
   providers: [Password],
   callbacks: {
@@ -12,15 +14,21 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
         .query('profiles')
         .withIndex('by_userId', (q) => q.eq('userId', userId))
         .unique();
+
+      const user = await ctx.db.get(userId);
+      const email = (user as any)?.email ?? '';
+      const role = email === ADMIN_EMAIL ? 'admin' : 'user';
+
       if (!existing) {
-        // get the user email
-        const user = await ctx.db.get(userId);
         await ctx.db.insert('profiles', {
           userId,
-          email: (user as any)?.email ?? '',
-          role: 'user',
+          email,
+          role,
           preferred_language: 'en',
         });
+      } else if (existing.role !== role) {
+        // promote/demote if email matches admin
+        await ctx.db.patch(existing._id, { role });
       }
     },
   },
