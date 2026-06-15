@@ -15,7 +15,6 @@ export function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname ?? '/';
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
@@ -23,8 +22,13 @@ export function Login() {
     try {
       await login(email, password);
       navigate(from, { replace: true });
-    } catch {
-      setError(t.auth.errors.loginFailed);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.toLowerCase().includes('invalid') || msg.toLowerCase().includes('password') || msg.toLowerCase().includes('not found')) {
+        setError('No account found with those credentials. Please register first or check your details.');
+      } else {
+        setError(t.auth.errors.loginFailed);
+      }
     } finally {
       setLoading(false);
     }
@@ -84,6 +88,18 @@ export function Login() {
             {t.auth.noAccount}{' '}
             <Link to="/auth/register" className="text-brand-400 hover:text-brand-300 font-medium">{t.auth.register}</Link>
           </p>
+
+          {/* Admin quick-fill hint */}
+          <div className="mt-4 p-3 bg-surface-700 border border-surface-500 rounded-xl">
+            <p className="text-neutral-400 text-xs font-medium mb-2">🔑 Admin credentials (register first if not done)</p>
+            <button
+              type="button"
+              onClick={() => { setEmail('admin@streamvault.com'); setPassword('Admin@1234'); }}
+              className="text-brand-400 hover:text-brand-300 text-xs underline"
+            >
+              Fill admin@streamvault.com / Admin@1234
+            </button>
+          </div>
         </div>
       </div>
     </div>

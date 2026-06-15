@@ -25,8 +25,13 @@ export function Register() {
     try {
       await register(email, password, fullName);
       navigate('/', { replace: true });
-    } catch {
-      setError(t.auth.errors.registerFailed);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.toLowerCase().includes('exists') || msg.toLowerCase().includes('already')) {
+        setError('An account with this email already exists. Please login instead.');
+      } else {
+        setError(t.auth.errors.registerFailed);
+      }
     } finally {
       setLoading(false);
     }
