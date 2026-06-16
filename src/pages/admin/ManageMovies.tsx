@@ -1,44 +1,150 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Film, Tv, Eye, EyeOff, Trash2, Search, Plus } from 'lucide-react';
+import { Film, Tv, Eye, EyeOff, Trash2, Search, Plus, Pencil, X, Save } from 'lucide-react';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import type { Movie } from '../../types';
 
+const GENRES = ['Action', 'Adventure', 'Comedy', 'Drama', 'Horror', 'Thriller', 'Romance', 'Sci-Fi', 'Animation', 'Documentary', 'Fantasy', 'Crime'];
+
 function toMovie(doc: any): Movie {
   return { ...doc, id: doc._id, created_at: new Date(doc._creationTime).toISOString(), updated_at: new Date(doc._creationTime).toISOString() };
+}
+
+type EditForm = {
+  title: string; title_fr: string; title_rw: string; title_sw: string;
+  description: string; type: 'movie' | 'series';
+  poster_url: string; backdrop_url: string; trailer_url: string;
+  bunny_video_id: string; bunny_library_id: string;
+  release_year: string; duration_minutes: string; language: string;
+  genre: string[]; rating: string;
+  is_published: boolean; is_featured: boolean; is_trending: boolean;
+};
+
+function movieToForm(m: Movie): EditForm {
+  return {
+    title: m.title, title_fr: m.title_fr ?? '', title_rw: m.title_rw ?? '', title_sw: m.title_sw ?? '',
+    description: m.description ?? '', type: m.type,
+    poster_url: m.poster_url ?? '', backdrop_url: m.backdrop_url ?? '', trailer_url: m.trailer_url ?? '',
+    bunny_video_id: m.bunny_video_id ?? '', bunny_library_id: m.bunny_library_id ?? '',
+    release_year: m.release_year ? String(m.release_year) : '',
+    duration_minutes: m.duration_minutes ? String(m.duration_minutes) : '',
+    language: m.language ?? 'en',
+    genre: m.genre ?? [], rating: m.rating ? String(m.rating) : '',
+    is_published: m.is_published, is_featured: m.is_featured, is_trending: m.is_trending,
+  };
+}
+
+function Field({ label, value, onChange, type = 'text', placeholder, rows }: {
+  label: string; value: string; onChange: (v: string) => void;
+  type?: string; placeholder?: string; rows?: number;
+}) {
+  return (
+    <div>
+      <label className="block text-xs font-medium text-neutral-400 mb-1">{label}</label>
+      {rows ? (
+        <textarea value={value} onChange={(e) => onChange(e.target.value)} rows={rows}
+          className="w-full bg-surface-700 border border-surface-500 rounded-lg px-3 py-2 text-white placeholder-neutral-500 focus:outline-none focus:border-brand-500 text-sm resize-none" placeholder={placeholder} />
+      ) : (
+        <input type={type} value={value} onChange={(e) => onChange(e.target.value)}
+          className="w-full bg-surface-700 border border-surface-500 rounded-lg px-3 py-2 text-white placeholder-neutral-500 focus:outline-none focus:border-brand-500 text-sm" placeholder={placeholder} />
+      )}
+    </div>
+  );
+}
+
+function Toggle({ label, desc, value, onChange }: { label: string; desc: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="flex items-center justify-between py-2">
+      <div><p className="text-white text-sm font-medium">{label}</p><p className="text-neutral-500 text-xs">{desc}</p></div>
+      <button type="button" onClick={() => onChange(!value)}
+        className={`w-11 h-6 rounded-full transition-all relative flex-shrink-0 ${value ? 'bg-brand-500' : 'bg-surface-500'}`}>
+        <div className={`absolute top-0.5 bottom-0.5 w-5 rounded-full bg-white transition-all ${value ? 'left-5' : 'left-0.5'}`} />
+      </button>
+    </div>
+  );
 }
 
 export function ManageMovies() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'all' | 'movie' | 'series'>('all');
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [editingMovie, setEditingMovie] = useState<Movie | null>(null);
+  const [editForm, setEditForm] = useState<EditForm | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [activeTab, setActiveTab] = useState<'basic' | 'media' | 'bunny' | 'flags'>('basic');
 
   const moviesRaw = useQuery(api.movies.adminList);
   const togglePublishMutation = useMutation(api.movies.togglePublish);
   const removeMutation = useMutation(api.movies.remove);
+  const updateMutation = useMutation(api.movies.update);
 
   const movies = (moviesRaw ?? []).map(toMovie);
   const loading = moviesRaw === undefined;
-
-  const togglePublish = async (movie: Movie) => {
-    await togglePublishMutation({ id: movie.id as Id<'movies'>, is_published: !movie.is_published });
-  };
-
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('Delete this content?')) return;
-    setDeleting(id);
-    await removeMutation({ id: id as Id<'movies'> });
-    setDeleting(null);
-  };
 
   const filtered = movies.filter(
     (m) => (filter === 'all' || m.type === filter) && (!search || m.title.toLowerCase().includes(search.toLowerCase()))
   );
 
+  const openEdit = (movie: Movie) => {
+    setEditingMovie(movie);
+    setEditForm(movieToForm(movie));
+    setActiveTab('basic');
+  };
+
+  const closeEdit = () => { setEditingMovie(null); setEditForm(null); };
+
+  const setField = (key: keyof EditForm, value: unknown) =>
+    setEditForm((f) => f ? { ...f, [key]: value } : f);
+
+  const toggleGenre = (g: string) => {
+    if (!editForm) return;
+    setField('genre', editForm.genre.includes(g) ? editForm.genre.filter((x) => x !== g) : [...editForm.genre, g]);
+  };
+
+  const handleSave = async () => {
+    if (!editingMovie || !editForm) return;
+    setSaving(true);
+    try {
+      await updateMutation({
+        id: editingMovie.id as Id<'movies'>,
+        title: editForm.title,
+        title_fr: editForm.title_fr || undefined,
+        title_rw: editForm.title_rw || undefined,
+        title_sw: editForm.title_sw || undefined,
+        description: editForm.description || undefined,
+        type: editForm.type,
+        poster_url: editForm.poster_url || undefined,
+        backdrop_url: editForm.backdrop_url || undefined,
+        trailer_url: editForm.trailer_url || undefined,
+        bunny_video_id: editForm.bunny_video_id || undefined,
+        bunny_library_id: editForm.bunny_library_id || undefined,
+        release_year: editForm.release_year ? parseInt(editForm.release_year) : undefined,
+        duration_minutes: editForm.duration_minutes ? parseInt(editForm.duration_minutes) : undefined,
+        language: editForm.language || undefined,
+        genre: editForm.genre.length > 0 ? editForm.genre : undefined,
+        rating: editForm.rating ? parseFloat(editForm.rating) : undefined,
+        is_published: editForm.is_published,
+        is_featured: editForm.is_featured,
+        is_trending: editForm.is_trending,
+      });
+      closeEdit();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!window.confirm('Delete this content permanently?')) return;
+    setDeleting(id);
+    await removeMutation({ id: id as Id<'movies'> });
+    setDeleting(null);
+  };
+
   return (
     <div className="p-6 animate-fade-in">
+      {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-white">Manage Content</h1>
         <Link to="/admin/upload"
@@ -46,10 +152,12 @@ export function ManageMovies() {
           <Plus size={16} />Upload New
         </Link>
       </div>
+
+      {/* Filters */}
       <div className="flex gap-3 mb-6 flex-wrap">
         <div className="relative flex-1 min-w-48">
           <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-500" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search..."
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search content..."
             className="w-full bg-surface-700 border border-surface-500 rounded-lg pl-10 pr-4 py-2.5 text-white placeholder-neutral-500 focus:outline-none focus:border-brand-500 transition-colors text-sm" />
         </div>
         <div className="flex gap-1 bg-surface-800 rounded-lg p-1 border border-surface-600">
@@ -61,29 +169,31 @@ export function ManageMovies() {
           ))}
         </div>
       </div>
+
+      {/* Table */}
       <div className="bg-surface-800 rounded-xl border border-surface-600 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-surface-600 bg-surface-700">
+              <tr className="border-b border-surface-600 bg-surface-750">
                 {['Title', 'Type', 'Year', 'Views', 'Status', 'Actions'].map((h, i) => (
                   <th key={h} className={`py-3 px-4 text-neutral-400 font-medium ${i === 5 ? 'text-right' : 'text-left'}`}>{h}</th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-surface-600">
+            <tbody className="divide-y divide-surface-600/50">
               {loading ? (
                 Array.from({ length: 6 }).map((_, i) => (
                   <tr key={i}>{Array.from({ length: 6 }).map((_, j) => <td key={j} className="px-4 py-4"><div className="h-4 rounded skeleton" /></td>)}</tr>
                 ))
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={6} className="text-center text-neutral-500 py-10">No content found.</td></tr>
+                <tr><td colSpan={6} className="text-center text-neutral-500 py-12">No content found.</td></tr>
               ) : filtered.map((m) => (
-                <tr key={m.id} className="hover:bg-surface-700 transition-colors">
-                  <td className="px-5 py-3">
+                <tr key={m.id} className="hover:bg-surface-700/50 transition-colors">
+                  <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       {m.poster_url ? (
-                        <img src={m.poster_url} alt={m.title} className="w-8 h-11 rounded object-cover flex-shrink-0" />
+                        <img src={m.poster_url} alt={m.title} className="w-8 h-11 rounded object-cover flex-shrink-0" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                       ) : (
                         <div className="w-8 h-11 rounded bg-surface-600 flex items-center justify-center flex-shrink-0">
                           {m.type === 'series' ? <Tv size={12} className="text-neutral-500" /> : <Film size={12} className="text-neutral-500" />}
@@ -105,15 +215,19 @@ export function ManageMovies() {
                       {m.is_published ? 'Published' : 'Draft'}
                     </span>
                   </td>
-                  <td className="px-5 py-3">
-                    <div className="flex items-center justify-end gap-2">
-                      <button onClick={() => togglePublish(m)}
-                        className="w-8 h-8 rounded-lg bg-surface-600 hover:bg-surface-500 flex items-center justify-center text-neutral-400 hover:text-white transition-all">
-                        {m.is_published ? <EyeOff size={14} /> : <Eye size={14} />}
+                  <td className="px-4 py-3">
+                    <div className="flex items-center justify-end gap-1.5">
+                      <button onClick={() => openEdit(m)} title="Edit"
+                        className="w-8 h-8 rounded-lg bg-surface-600 hover:bg-brand-500/20 hover:border-brand-500/40 border border-transparent flex items-center justify-center text-neutral-400 hover:text-brand-400 transition-all">
+                        <Pencil size={13} />
                       </button>
-                      <button onClick={() => handleDelete(m.id)} disabled={deleting === m.id}
+                      <button onClick={() => togglePublishMutation({ id: m.id as Id<'movies'>, is_published: !m.is_published })} title={m.is_published ? 'Unpublish' : 'Publish'}
+                        className="w-8 h-8 rounded-lg bg-surface-600 hover:bg-surface-500 flex items-center justify-center text-neutral-400 hover:text-white transition-all">
+                        {m.is_published ? <EyeOff size={13} /> : <Eye size={13} />}
+                      </button>
+                      <button onClick={() => handleDelete(m.id)} disabled={deleting === m.id} title="Delete"
                         className="w-8 h-8 rounded-lg bg-error-600/20 hover:bg-error-600/40 flex items-center justify-center text-error-400 transition-all">
-                        <Trash2 size={14} />
+                        <Trash2 size={13} />
                       </button>
                     </div>
                   </td>
@@ -123,9 +237,122 @@ export function ManageMovies() {
           </table>
         </div>
         {!loading && (
-          <div className="px-5 py-3 border-t border-surface-600 text-neutral-500 text-xs">{filtered.length} of {movies.length} items</div>
+          <div className="px-4 py-2.5 border-t border-surface-600 text-neutral-500 text-xs">{filtered.length} of {movies.length} items</div>
         )}
       </div>
+
+      {/* ── Edit Modal ─────────────────────────────────────────────── */}
+      {editingMovie && editForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={closeEdit} />
+          <div className="relative bg-surface-800 rounded-2xl border border-surface-600 w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl">
+            {/* Modal header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-surface-600 flex-shrink-0">
+              <div>
+                <h2 className="text-white font-bold text-lg">Edit Content</h2>
+                <p className="text-neutral-500 text-xs mt-0.5 truncate">{editingMovie.title}</p>
+              </div>
+              <button onClick={closeEdit} className="w-8 h-8 rounded-lg bg-surface-700 hover:bg-surface-600 flex items-center justify-center text-neutral-400 hover:text-white transition-all">
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* Tab bar */}
+            <div className="flex gap-1 px-6 pt-4 pb-0 flex-shrink-0">
+              {(['basic', 'media', 'bunny', 'flags'] as const).map((tab) => (
+                <button key={tab} onClick={() => setActiveTab(tab)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all capitalize ${activeTab === tab ? 'bg-brand-500 text-white' : 'text-neutral-400 hover:text-white hover:bg-surface-700'}`}>
+                  {tab === 'bunny' ? 'Stream' : tab}
+                </button>
+              ))}
+            </div>
+
+            {/* Scrollable form body */}
+            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
+              {activeTab === 'basic' && (
+                <>
+                  <div className="flex gap-3 mb-1">
+                    {(['movie', 'series'] as const).map((t) => (
+                      <button key={t} type="button" onClick={() => setField('type', t)}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${editForm.type === t ? 'bg-brand-500 text-white' : 'bg-surface-700 text-neutral-400 hover:text-white'}`}>
+                        {t === 'movie' ? <Film size={12} /> : <Tv size={12} />}{t.charAt(0).toUpperCase() + t.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+                  <Field label="Title (EN) *" value={editForm.title} onChange={(v) => setField('title', v)} placeholder="Title" />
+                  <div className="grid grid-cols-3 gap-3">
+                    <Field label="Titre (FR)" value={editForm.title_fr} onChange={(v) => setField('title_fr', v)} placeholder="Titre" />
+                    <Field label="Umutwe (RW)" value={editForm.title_rw} onChange={(v) => setField('title_rw', v)} placeholder="Umutwe" />
+                    <Field label="Kichwa (SW)" value={editForm.title_sw} onChange={(v) => setField('title_sw', v)} placeholder="Kichwa" />
+                  </div>
+                  <Field label="Description" value={editForm.description} onChange={(v) => setField('description', v)} placeholder="Description..." rows={3} />
+                  <div className="grid grid-cols-3 gap-3">
+                    <Field label="Year" value={editForm.release_year} onChange={(v) => setField('release_year', v)} type="number" placeholder="2024" />
+                    <Field label="Duration (min)" value={editForm.duration_minutes} onChange={(v) => setField('duration_minutes', v)} type="number" placeholder="120" />
+                    <div>
+                      <label className="block text-xs font-medium text-neutral-400 mb-1">Language</label>
+                      <select value={editForm.language} onChange={(e) => setField('language', e.target.value)}
+                        className="w-full bg-surface-700 border border-surface-500 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand-500 text-sm">
+                        <option value="en">English</option><option value="fr">Français</option>
+                        <option value="rw">Kinyarwanda</option><option value="sw">Kiswahili</option>
+                      </select>
+                    </div>
+                  </div>
+                  <Field label="Rating (0–10)" value={editForm.rating} onChange={(v) => setField('rating', v)} type="number" placeholder="7.5" />
+                  <div>
+                    <label className="block text-xs font-medium text-neutral-400 mb-2">Genres</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {GENRES.map((g) => (
+                        <button key={g} type="button" onClick={() => toggleGenre(g)}
+                          className={`px-2.5 py-1 rounded-full text-xs font-medium transition-all ${editForm.genre.includes(g) ? 'bg-brand-500 text-white' : 'bg-surface-600 text-neutral-400 hover:text-white'}`}>
+                          {g}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {activeTab === 'media' && (
+                <>
+                  <Field label="Poster URL" value={editForm.poster_url} onChange={(v) => setField('poster_url', v)} placeholder="https://..." />
+                  {editForm.poster_url && (
+                    <img src={editForm.poster_url} alt="" className="w-20 rounded-lg object-cover aspect-[2/3]" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                  )}
+                  <Field label="Backdrop URL" value={editForm.backdrop_url} onChange={(v) => setField('backdrop_url', v)} placeholder="https://..." />
+                  <Field label="Trailer URL (YouTube)" value={editForm.trailer_url} onChange={(v) => setField('trailer_url', v)} placeholder="https://youtube.com/watch?v=..." />
+                </>
+              )}
+
+              {activeTab === 'bunny' && (
+                <>
+                  <Field label="Bunny Library ID" value={editForm.bunny_library_id} onChange={(v) => setField('bunny_library_id', v)} placeholder="123456" />
+                  <Field label="Bunny Video ID" value={editForm.bunny_video_id} onChange={(v) => setField('bunny_video_id', v)} placeholder="abc123..." />
+                </>
+              )}
+
+              {activeTab === 'flags' && (
+                <div className="divide-y divide-surface-600">
+                  <Toggle label="Published" desc="Visible to all users" value={editForm.is_published} onChange={(v) => setField('is_published', v)} />
+                  <Toggle label="Featured" desc="Show on hero banner" value={editForm.is_featured} onChange={(v) => setField('is_featured', v)} />
+                  <Toggle label="Trending" desc="Show in trending section" value={editForm.is_trending} onChange={(v) => setField('is_trending', v)} />
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-surface-600 flex-shrink-0">
+              <button onClick={closeEdit} className="px-4 py-2 bg-surface-700 hover:bg-surface-600 border border-surface-500 text-neutral-300 hover:text-white text-sm font-medium rounded-lg transition-all">
+                Cancel
+              </button>
+              <button onClick={handleSave} disabled={saving || !editForm.title.trim()}
+                className="flex items-center gap-2 px-5 py-2 bg-brand-500 hover:bg-brand-400 disabled:bg-brand-700 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg transition-all shadow-glow">
+                <Save size={14} />{saving ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

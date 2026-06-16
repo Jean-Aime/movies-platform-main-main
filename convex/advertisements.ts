@@ -33,6 +33,28 @@ export const adminList = query({
   },
 });
 
+export const update = mutation({
+  args: {
+    id: v.id('advertisements'),
+    title: v.optional(v.string()),
+    type: v.optional(v.union(v.literal('preroll'), v.literal('banner'), v.literal('midroll'))),
+    media_url: v.optional(v.string()),
+    click_url: v.optional(v.string()),
+    image_url: v.optional(v.string()),
+    duration_seconds: v.optional(v.number()),
+    is_active: v.optional(v.boolean()),
+    skip_after_seconds: v.optional(v.number()),
+    position: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error('Unauthorized');
+    const { id, ...fields } = args;
+    const patch = Object.fromEntries(Object.entries(fields).filter(([, val]) => val !== undefined));
+    await ctx.db.patch(id, patch);
+  },
+});
+
 export const toggleActive = mutation({
   args: { id: v.id('advertisements'), is_active: v.boolean() },
   handler: async (ctx, args) => {

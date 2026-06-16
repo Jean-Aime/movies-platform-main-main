@@ -33,6 +33,27 @@ export const getAllForAdmin = query({
   },
 });
 
+export const update = mutation({
+  args: {
+    id: v.id('episodes'),
+    season_number: v.optional(v.number()),
+    episode_number: v.optional(v.number()),
+    title: v.optional(v.string()),
+    description: v.optional(v.string()),
+    bunny_video_id: v.optional(v.string()),
+    bunny_library_id: v.optional(v.string()),
+    duration_minutes: v.optional(v.number()),
+    thumbnail_url: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error('Unauthorized');
+    const { id, ...fields } = args;
+    const patch = Object.fromEntries(Object.entries(fields).filter(([, val]) => val !== undefined));
+    await ctx.db.patch(id, patch);
+  },
+});
+
 export const remove = mutation({
   args: { id: v.id('episodes') },
   handler: async (ctx, args) => {
