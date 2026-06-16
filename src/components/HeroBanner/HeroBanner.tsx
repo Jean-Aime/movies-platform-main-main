@@ -9,7 +9,7 @@ import { useAuthStore } from '../../store/authStore';
 
 export function HeroBanner({ movie }: { movie: Movie }) {
   const [imgError, setImgError] = useState(false);
-  const { user } = useAuthStore();
+  const { profile } = useAuthStore();
   const { isInWatchlist, addToWatchlist, removeFromWatchlist } = useWatchlist();
   const t = useTranslation();
   const language = useAppStore((s) => s.language);
@@ -57,7 +57,7 @@ export function HeroBanner({ movie }: { movie: Movie }) {
           <Link to={`/watch/${movie.id}`} className="flex items-center gap-2 px-6 py-3 bg-brand-500 hover:bg-brand-400 text-white font-semibold rounded-lg transition-all shadow-glow hover:shadow-glow-lg">
             <Play size={18} fill="white" />{t.movie.watch}
           </Link>
-          {user && (
+          {profile && (
             <button onClick={async () => { if (inList) await removeFromWatchlist(movie.id); else await addToWatchlist(movie.id); }}
               className="flex items-center gap-2 px-5 py-3 bg-surface-600/80 hover:bg-surface-500 border border-neutral-600 text-white font-medium rounded-lg transition-all backdrop-blur-sm">
               {inList ? <Check size={18} className="text-brand-400" /> : <Plus size={18} />}

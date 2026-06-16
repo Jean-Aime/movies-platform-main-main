@@ -4,7 +4,7 @@ import { useAuthStore } from '../store/authStore';
 import { useTranslation } from '../hooks/useTranslation';
 
 export function AdminLayout() {
-  const { user } = useAuthStore();
+  const { profile } = useAuthStore();
   const t = useTranslation();
   const navigate = useNavigate();
 
@@ -39,8 +39,8 @@ export function AdminLayout() {
         </nav>
         <div className="p-3 border-t border-surface-600 space-y-1">
           <div className="px-3 py-2">
-            <p className="text-xs text-neutral-500 truncate">{user?.email}</p>
-            <p className="text-xs font-medium text-brand-400 capitalize">{user?.role}</p>
+            <p className="text-xs text-neutral-500 truncate">{profile?.email}</p>
+            <p className="text-xs font-medium text-brand-400 capitalize">{profile?.role}</p>
           </div>
           <button onClick={() => navigate('/')} className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm text-neutral-400 hover:text-white hover:bg-surface-600 transition-all">
             <ArrowLeft size={18} />Back to Site

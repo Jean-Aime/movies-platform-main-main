@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Play, Plus, Check, Star } from 'lucide-react';
 import type { Movie } from '../../types';
 import { useAppStore } from '../../store/appStore';
@@ -12,9 +12,10 @@ interface MovieCardProps { movie: Movie; size?: 'sm' | 'md' | 'lg'; }
 export function MovieCard({ movie, size = 'md' }: MovieCardProps) {
   const [hovered, setHovered] = useState(false);
   const [imgError, setImgError] = useState(false);
-  const { user } = useAuthStore();
+  const { profile } = useAuthStore();
   const { isInWatchlist, addToWatchlist, removeFromWatchlist } = useWatchlist();
   const t = useTranslation();
+  const navigate = useNavigate();
   const language = useAppStore((s) => s.language);
   const title = (language === 'fr' && movie.title_fr) || (language === 'rw' && movie.title_rw) || (language === 'sw' && movie.title_sw) || movie.title;
   const inList = isInWatchlist(movie.id);
@@ -23,14 +24,30 @@ export function MovieCard({ movie, size = 'md' }: MovieCardProps) {
 
   const handleWatchlistClick = async (e: React.MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
-    if (!user) return;
+    if (!profile) return;
     if (inList) await removeFromWatchlist(movie.id);
     else await addToWatchlist(movie.id);
   };
 
+  const handleCardClick = () => navigate(`/movie/${movie.id}`);
+
+  const handlePlayClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    navigate(`/watch/${movie.id}`);
+  };
+
   return (
-    <div className={`${sizeClasses} flex-shrink-0 group cursor-pointer`} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
-      <Link to={`/movie/${movie.id}`} className="block">
+    <div
+      className={`${sizeClasses} flex-shrink-0 group cursor-pointer`}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onClick={handleCardClick}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => e.key === 'Enter' && handleCardClick()}
+      aria-label={`View details for ${title}`}
+    >
+      <div className="block">
         <div className="relative rounded-lg overflow-hidden aspect-[2/3] bg-surface-600 shadow-card group-hover:shadow-card-hover transition-all duration-300 group-hover:scale-105">
           {!imgError && movie.poster_url ? (
             <img src={movie.poster_url} alt={title} className="w-full h-full object-cover" onError={() => setImgError(true)} loading="lazy" />
@@ -40,12 +57,15 @@ export function MovieCard({ movie, size = 'md' }: MovieCardProps) {
             </div>
           )}
           <div className={`absolute inset-0 bg-black/60 flex items-center justify-center gap-2 transition-opacity duration-200 ${hovered ? 'opacity-100' : 'opacity-0'}`}>
-            <Link to={`/watch/${movie.id}`} onClick={(e) => e.stopPropagation()}
-              className="w-10 h-10 rounded-full bg-brand-500 flex items-center justify-center hover:bg-brand-400 transition-colors shadow-glow">
+            <button
+              onClick={handlePlayClick}
+              aria-label={`Play ${title}`}
+              className="w-10 h-10 rounded-full bg-brand-500 flex items-center justify-center hover:bg-brand-400 transition-colors shadow-glow"
+            >
               <Play size={16} fill="white" className="text-white ml-0.5" />
-            </Link>
-            {user && (
-              <button onClick={handleWatchlistClick} className="w-10 h-10 rounded-full bg-surface-500/90 border border-neutral-600 flex items-center justify-center hover:bg-surface-400 transition-colors">
+            </button>
+            {profile && (
+              <button onClick={handleWatchlistClick} aria-label={inList ? 'Remove from watchlist' : 'Add to watchlist'} className="w-10 h-10 rounded-full bg-surface-500/90 border border-neutral-600 flex items-center justify-center hover:bg-surface-400 transition-colors">
                 {inList ? <Check size={16} className="text-brand-400" /> : <Plus size={16} className="text-white" />}
               </button>
             )}
@@ -68,7 +88,7 @@ export function MovieCard({ movie, size = 'md' }: MovieCardProps) {
             {movie.duration_minutes && <span className="text-neutral-500 text-xs">{movie.duration_minutes}m</span>}
           </div>
         </div>
-      </Link>
+      </div>
     </div>
   );
 }

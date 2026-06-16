@@ -9,9 +9,9 @@ import { useAuthStore } from '../store/authStore';
 export function MyList() {
   const { watchlistMovies, loading } = useWatchlist();
   const t = useTranslation();
-  const { user } = useAuthStore();
+  const { profile } = useAuthStore();
 
-  if (!user) {
+  if (!profile) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] px-4">
         <Bookmark size={56} className="text-neutral-700 mb-4" />

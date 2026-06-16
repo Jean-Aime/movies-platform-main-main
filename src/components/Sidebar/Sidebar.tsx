@@ -3,6 +3,7 @@ import { Home, Search, Film, Tv, Bookmark, User, LayoutDashboard, LogOut, LogIn,
 import { useAuthStore } from '../../store/authStore';
 import { useAppStore } from '../../store/appStore';
 import { useTranslation } from '../../hooks/useTranslation';
+import { useAuth } from '../../hooks/useAuth';
 import type { Language } from '../../types';
 
 const LANGS: { code: Language; label: string }[] = [
@@ -11,10 +12,11 @@ const LANGS: { code: Language; label: string }[] = [
 ];
 
 export function Sidebar({ mobile = false, onClose }: { mobile?: boolean; onClose?: () => void }) {
-  const { user, logout } = useAuthStore();
+  const { profile } = useAuthStore();
   const { language, setLanguage } = useAppStore();
   const t = useTranslation();
   const navigate = useNavigate();
+  const { logout } = useAuth();
 
   const navItems = [
     { to: '/', icon: Home, label: t.nav.home, end: true },
@@ -49,7 +51,7 @@ export function Sidebar({ mobile = false, onClose }: { mobile?: boolean; onClose
             <span className={`text-sm font-medium whitespace-nowrap ${mobile ? '' : 'opacity-0 group-hover:opacity-100 transition-opacity duration-200'}`}>{label}</span>
           </NavLink>
         ))}
-        {user?.role === 'admin' && (
+        {profile?.role === 'admin' && (
           <NavLink to="/admin" onClick={onClose}
             className={({ isActive }) => `flex items-center gap-3 rounded-lg transition-all duration-150 ${mobile ? 'px-3 py-2.5' : 'px-3 py-3'} ${isActive ? 'bg-brand-500 text-white shadow-glow' : 'text-neutral-400 hover:text-white hover:bg-surface-600'}`}>
             <LayoutDashboard size={20} className="flex-shrink-0" />
@@ -70,7 +72,7 @@ export function Sidebar({ mobile = false, onClose }: { mobile?: boolean; onClose
             ))}
           </div>
         </div>
-        {user ? (
+        {profile ? (
           <button onClick={handleLogout} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-neutral-400 hover:text-white hover:bg-surface-600 transition-all">
             <LogOut size={20} className="flex-shrink-0" />
             <span className={`text-sm font-medium whitespace-nowrap ${mobile ? '' : 'opacity-0 group-hover:opacity-100 transition-opacity duration-200'}`}>{t.nav.logout}</span>
