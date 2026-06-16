@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import { useMutation } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import { Upload, Link2, X, Loader2, ImageIcon, Film } from 'lucide-react';
-
 type MediaType = 'image' | 'video' | 'any';
 
 interface Props {
@@ -32,6 +31,7 @@ export function MediaInput({
   const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const generateUploadUrl = useMutation(api.files.generateUploadUrl);
+  const getUploadUrl = useMutation(api.files.getUploadUrl);
 
   const handleFile = async (file: File) => {
     if (!file) return;
@@ -67,10 +67,9 @@ export function MediaInput({
         xhr.send(file);
       });
 
-      // 3. Build the public URL using Convex Storage URL pattern
-      const convexUrl = (import.meta.env.VITE_CONVEX_URL as string).replace(/\/$/, '');
-      // Convex storage public URL: {deployment_url}/api/storage/{storageId}
-      const publicUrl = `${convexUrl}/api/storage/${result.storageId}`;
+      // 3. Get the real public URL from Convex backend (correct .convex.site URL)
+      const publicUrl = await getUploadUrl({ storageId: result.storageId });
+      if (!publicUrl) throw new Error('Could not get file URL from server');
       onChange(publicUrl);
       setMode('url');
     } catch (err) {

@@ -12,6 +12,17 @@ export const generateUploadUrl = mutation({
   },
 });
 
+/** After upload, convert storageId to a real public URL */
+export const getUploadUrl = mutation({
+  args: { storageId: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error('Unauthorized');
+    const url = await ctx.storage.getUrl(args.storageId);
+    return url;
+  },
+});
+
 /** Return the public URL for a stored file by its storageId */
 export const getUrl = query({
   args: { storageId: v.string() },
