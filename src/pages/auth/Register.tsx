@@ -1,4 +1,4 @@
-import { useState, FormEvent } from 'react';
+import { useState, FormEvent, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Mail, Lock, User, Film } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
@@ -12,9 +12,16 @@ export function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { register } = useAuth();
+  const { register, isAuthenticated } = useAuth();
   const t = useTranslation();
   const navigate = useNavigate();
+
+  // Navigate once Convex confirms authentication
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/', { replace: true });
+    }
+  }, [isAuthenticated, navigate]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -24,13 +31,13 @@ export function Register() {
     setLoading(true);
     try {
       await register(email, password, fullName);
-      navigate('/', { replace: true });
+      // navigation handled by useEffect above
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : '';
-      if (msg.toLowerCase().includes('exists') || msg.toLowerCase().includes('already')) {
+      const msg = err instanceof Error ? err.message.toLowerCase() : '';
+      if (msg.includes('exists') || msg.includes('already')) {
         setError('An account with this email already exists. Please login instead.');
       } else {
-        setError(t.auth.errors.registerFailed);
+        setError('Registration failed. Please try again.');
       }
     } finally {
       setLoading(false);
@@ -98,7 +105,7 @@ export function Register() {
             </div>
             <button type="submit" disabled={loading}
               className="w-full py-3 bg-brand-500 hover:bg-brand-400 disabled:bg-brand-700 text-white font-semibold rounded-lg transition-all shadow-glow mt-2">
-              {loading ? t.common.loading : t.auth.register}
+              {loading ? 'Creating account...' : t.auth.register}
             </button>
           </form>
           <p className="text-center text-neutral-500 text-sm mt-5">

@@ -11,6 +11,7 @@ export function useAuth() {
   const { setProfile } = useAuthStore();
   const rawProfile = useQuery(api.profiles.getMyProfile);
 
+  // Sync profile into Zustand store whenever it changes
   useEffect(() => {
     if (rawProfile) {
       setProfile({

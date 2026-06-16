@@ -1,4 +1,4 @@
-import { useState, FormEvent } from 'react';
+import { useState, FormEvent, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, Mail, Lock, Film } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
@@ -10,24 +10,32 @@ export function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, isAuthenticated } = useAuth();
   const t = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname ?? '/';
+
+  // Navigate once Convex confirms authentication
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate(from, { replace: true });
+    }
+  }, [isAuthenticated, from, navigate]);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
       await login(email, password);
-      navigate(from, { replace: true });
+      // navigation handled by useEffect above
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : '';
-      if (msg.toLowerCase().includes('invalid') || msg.toLowerCase().includes('password') || msg.toLowerCase().includes('not found')) {
-        setError('No account found with those credentials. Please register first or check your details.');
+      const msg = err instanceof Error ? err.message.toLowerCase() : '';
+      if (msg.includes('invalid') || msg.includes('credentials') || msg.includes('password') || msg.includes('accountid')) {
+        setError('Invalid email or password.');
       } else {
-        setError(t.auth.errors.loginFailed);
+        setError('Login failed. Please try again.');
       }
     } finally {
       setLoading(false);
@@ -81,25 +89,13 @@ export function Login() {
             </div>
             <button type="submit" disabled={loading}
               className="w-full py-3 bg-brand-500 hover:bg-brand-400 disabled:bg-brand-700 text-white font-semibold rounded-lg transition-all shadow-glow mt-2">
-              {loading ? t.common.loading : t.auth.login}
+              {loading ? 'Signing in...' : t.auth.login}
             </button>
           </form>
           <p className="text-center text-neutral-500 text-sm mt-5">
             {t.auth.noAccount}{' '}
             <Link to="/auth/register" className="text-brand-400 hover:text-brand-300 font-medium">{t.auth.register}</Link>
           </p>
-
-          {/* Admin quick-fill hint */}
-          <div className="mt-4 p-3 bg-surface-700 border border-surface-500 rounded-xl">
-            <p className="text-neutral-400 text-xs font-medium mb-2">🔑 Admin credentials (register first if not done)</p>
-            <button
-              type="button"
-              onClick={() => { setEmail('admin@streamvault.com'); setPassword('Admin@1234'); }}
-              className="text-brand-400 hover:text-brand-300 text-xs underline"
-            >
-              Fill admin@streamvault.com / Admin@1234
-            </button>
-          </div>
         </div>
       </div>
     </div>
