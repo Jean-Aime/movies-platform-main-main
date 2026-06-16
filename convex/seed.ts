@@ -15,33 +15,39 @@ export const createAdmin = mutation({
     const ADMIN_EMAIL = 'admin@streamvault.com';
     const ADMIN_PASSWORD = 'Admin@1234';
 
-    // Check if admin already exists in users table
-    const existingUser = await ctx.db
-      .query('users')
-      .withIndex('email', (q) => (q as any).eq('email', ADMIN_EMAIL))
-      .first();
+    // ── Clean up any duplicate authAccounts for admin ────────────────────
+    const allAccounts = await ctx.db
+      .query('authAccounts')
+      .withIndex('providerAndAccountId', (q) =>
+        q.eq('provider', 'password').eq('providerAccountId', ADMIN_EMAIL)
+      )
+      .collect();
 
-    if (existingUser) {
-      // Make sure profile has admin role
-      const profile = await ctx.db
-        .query('profiles')
-        .withIndex('by_userId', (q) => q.eq('userId', existingUser._id))
-        .unique();
-      if (profile && profile.role !== 'admin') {
-        await ctx.db.patch(profile._id, { role: 'admin' });
-      }
-      return { success: true, message: 'Admin already exists, role confirmed.' };
+    // Delete all duplicates, keep none — we'll recreate cleanly
+    for (const acc of allAccounts) {
+      await ctx.db.delete(acc._id);
     }
 
-    // Hash password using Scrypt (same as Password provider)
+    // ── Clean up any existing users with this email ───────────────────────
+    const allUsers = await ctx.db.query('users').collect();
+    const existingUsers = allUsers.filter((u: any) => u.email === ADMIN_EMAIL);
+    for (const u of existingUsers) {
+      // Also delete their profiles
+      const profile = await ctx.db
+        .query('profiles')
+        .withIndex('by_userId', (q) => q.eq('userId', u._id))
+        .unique();
+      if (profile) await ctx.db.delete(profile._id);
+      await ctx.db.delete(u._id);
+    }
+
+    // ── Create fresh admin user ───────────────────────────────────────────
     const hashedPassword = await new Scrypt().hash(ADMIN_PASSWORD);
 
-    // Insert into users table
     const userId = await ctx.db.insert('users', {
       email: ADMIN_EMAIL,
     });
 
-    // Insert into authAccounts table (provider: password, secret: hashed password)
     await ctx.db.insert('authAccounts', {
       userId,
       provider: 'password',
@@ -49,7 +55,6 @@ export const createAdmin = mutation({
       secret: hashedPassword,
     });
 
-    // Insert profile with admin role
     await ctx.db.insert('profiles', {
       userId,
       email: ADMIN_EMAIL,
@@ -60,7 +65,7 @@ export const createAdmin = mutation({
 
     return {
       success: true,
-      message: `Admin created: ${ADMIN_EMAIL}`,
+      message: `Admin created: ${ADMIN_EMAIL} / Admin@1234`,
     };
   },
 });
