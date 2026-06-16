@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { Play, Plus, Check, Star, Clock, Calendar, Globe, ChevronDown, ChevronUp } from 'lucide-react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import {
+  Play, Plus, Check, Star, Clock, Calendar, Globe,
+  ChevronDown, ChevronUp, Share2, BookmarkPlus, BookmarkCheck,
+} from 'lucide-react';
 import { useQuery, useMutation } from 'convex/react';
 import { useConvexAuth } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import type { Movie, Episode } from '../types';
 import { MovieSlider } from '../components/MovieSlider/MovieSlider';
+import { SkeletonCard } from '../components/Skeleton/Skeleton';
 import { useAppStore } from '../store/appStore';
 import { useWatchlist } from '../hooks/useWatchlist';
 import { useTranslation } from '../hooks/useTranslation';
@@ -20,8 +24,13 @@ function toEpisode(doc: any): Episode {
 
 export function MovieDetail() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const [activeSeason, setActiveSeason] = useState(1);
   const [expandedDesc, setExpandedDesc] = useState(false);
+  const [imgError, setImgError] = useState(false);
+  const [posterError, setPosterError] = useState(false);
+  const [showTrailer, setShowTrailer] = useState(false);
+  const [copied, setCopied] = useState(false);
   const language = useAppStore((s) => s.language);
   const { isAuthenticated } = useConvexAuth();
   const { isInWatchlist, addToWatchlist, removeFromWatchlist } = useWatchlist();
@@ -30,7 +39,6 @@ export function MovieDetail() {
 
   const movieRaw = useQuery(api.movies.getById, id ? { id: id as Id<'movies'> } : 'skip');
   const episodesRaw = useQuery(api.episodes.getByMovie, id ? { movie_id: id as Id<'movies'> } : 'skip');
-
   const movie = movieRaw ? toMovie(movieRaw) : null;
   const episodes = (episodesRaw ?? []).map(toEpisode);
 
@@ -41,20 +49,29 @@ export function MovieDetail() {
   const related = (relatedRaw ?? []).map(toMovie);
 
   useEffect(() => {
-    if (id) incrementViews({ id: id as Id<'movies'> });
+    if (id) incrementViews({ id: id as Id<'movies'> }).catch(() => {});
   }, [id]);
 
   const loading = movieRaw === undefined;
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="w-10 h-10 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+      <div className="animate-fade-in">
+        <div className="h-[500px] bg-surface-800 animate-pulse" />
+        <div className="px-4 md:px-10 py-8 grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {Array.from({ length: 8 }).map((_, i) => <SkeletonCard key={i} />)}
+        </div>
       </div>
     );
   }
+
   if (!movie) {
-    return <div className="min-h-screen flex items-center justify-center text-neutral-500">Movie not found.</div>;
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4">
+        <p className="text-neutral-400 text-lg">Movie not found.</p>
+        <button onClick={() => navigate(-1)} className="px-4 py-2 bg-brand-500 text-white rounded-lg text-sm">Go back</button>
+      </div>
+    );
   }
 
   const title =
@@ -62,6 +79,7 @@ export function MovieDetail() {
     (language === 'rw' && movie.title_rw) ||
     (language === 'sw' && movie.title_sw) ||
     movie.title;
+
   const description =
     (language === 'fr' && movie.description_fr) ||
     (language === 'rw' && movie.description_rw) ||
@@ -71,106 +89,282 @@ export function MovieDetail() {
   const inList = isInWatchlist(movie.id);
   const seasons = [...new Set(episodes.map((e) => e.season_number))].sort();
   const seasonEpisodes = episodes.filter((e) => e.season_number === activeSeason);
+  const backdropUrl = !imgError ? (movie.backdrop_url ?? movie.poster_url) : movie.poster_url;
+
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
+  };
+
+  // Extract YouTube video ID for embed
+  const getYoutubeId = (url?: string | null) => {
+    if (!url) return null;
+    const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s]+)/);
+    return m?.[1] ?? null;
+  };
+  const trailerYtId = getYoutubeId(movie.trailer_url);
 
   return (
-    <div className="animate-fade-in">
-      <div className="relative" style={{ height: '420px' }}>
-        {(movie.backdrop_url || movie.poster_url) && (
-          <img src={movie.backdrop_url ?? movie.poster_url ?? ''} alt={title} className="absolute inset-0 w-full h-full object-cover" />
+    <div className="animate-fade-in min-h-screen">
+      {/* ── Hero Backdrop ────────────────────────────────────────────── */}
+      <div className="relative w-full" style={{ height: 'clamp(320px, 55vw, 560px)' }}>
+        {backdropUrl && !imgError ? (
+          <img
+            src={backdropUrl}
+            alt={title}
+            className="absolute inset-0 w-full h-full object-cover object-top"
+            onError={() => setImgError(true)}
+          />
+        ) : (
+          <div className="absolute inset-0 bg-gradient-to-br from-surface-700 to-surface-900" />
         )}
-        <div className="absolute inset-0 bg-hero-gradient" />
-        <div className="absolute inset-0 bg-hero-gradient-bottom" />
+        {/* Gradients */}
+        <div className="absolute inset-0 bg-gradient-to-t from-surface-900 via-surface-900/60 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-surface-900/80 via-transparent to-transparent" />
+
+        {/* Trailer overlay */}
+        {showTrailer && trailerYtId && (
+          <div className="absolute inset-0 z-10 bg-black">
+            <iframe
+              src={`https://www.youtube.com/embed/${trailerYtId}?autoplay=1`}
+              className="w-full h-full border-none"
+              allow="autoplay; fullscreen"
+              allowFullScreen
+            />
+            <button
+              onClick={() => setShowTrailer(false)}
+              className="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-black transition-colors text-xl font-bold z-20"
+            >
+              ✕
+            </button>
+          </div>
+        )}
       </div>
 
-      <div className="px-4 md:px-10 -mt-32 relative z-10 pb-12">
-        <div className="flex gap-6 flex-wrap">
-          <div className="w-36 md:w-48 flex-shrink-0 rounded-xl overflow-hidden shadow-card-hover border border-surface-500">
-            {movie.poster_url ? (
-              <img src={movie.poster_url} alt={title} className="w-full aspect-[2/3] object-cover" />
+      {/* ── Main Content ─────────────────────────────────────────────── */}
+      <div className="px-4 md:px-10 -mt-48 relative z-10 pb-16">
+        <div className="flex gap-6 lg:gap-10 flex-col md:flex-row">
+
+          {/* Poster */}
+          <div className="w-40 md:w-52 lg:w-60 flex-shrink-0 rounded-2xl overflow-hidden shadow-2xl border border-surface-500/50 self-start">
+            {movie.poster_url && !posterError ? (
+              <img
+                src={movie.poster_url}
+                alt={title}
+                className="w-full aspect-[2/3] object-cover"
+                onError={() => setPosterError(true)}
+              />
             ) : (
-              <div className="w-full aspect-[2/3] bg-surface-600 flex items-center justify-center p-3">
-                <span className="text-neutral-600 text-xs text-center">{title}</span>
+              <div className="w-full aspect-[2/3] bg-surface-700 flex items-center justify-center p-4">
+                <span className="text-neutral-500 text-xs text-center font-medium">{title}</span>
               </div>
             )}
           </div>
-          <div className="flex-1 min-w-0 pt-32 md:pt-24">
+
+          {/* Info */}
+          <div className="flex-1 min-w-0 md:pt-24">
+            {/* Badges */}
             <div className="flex flex-wrap gap-2 mb-3">
-              <span className="px-2 py-0.5 rounded bg-brand-500 text-white text-xs font-semibold uppercase">{movie.type}</span>
+              <span className="px-2.5 py-1 rounded-lg bg-brand-500 text-white text-xs font-bold uppercase tracking-wide">
+                {movie.type === 'series' ? 'Series' : 'Movie'}
+              </span>
               {movie.genre?.slice(0, 3).map((g) => (
-                <span key={g} className="px-2.5 py-0.5 rounded-full border border-neutral-600 text-neutral-300 text-xs">{g}</span>
+                <span key={g} className="px-2.5 py-1 rounded-lg border border-surface-500 text-neutral-300 text-xs font-medium">
+                  {g}
+                </span>
               ))}
             </div>
-            <h1 className="text-3xl md:text-4xl font-bold text-white mb-3 text-shadow-lg">{title}</h1>
-            <div className="flex flex-wrap items-center gap-4 mb-4 text-sm">
+
+            {/* Title */}
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-4 leading-tight">
+              {title}
+            </h1>
+
+            {/* Meta row */}
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mb-5 text-sm">
               {movie.rating && movie.rating > 0 && (
-                <span className="flex items-center gap-1.5 text-warning-400"><Star size={14} fill="currentColor" /><span className="font-semibold">{movie.rating}</span></span>
+                <div className="flex items-center gap-1.5 bg-warning-500/15 border border-warning-500/30 px-2.5 py-1 rounded-lg">
+                  <Star size={13} className="text-warning-400 fill-warning-400" />
+                  <span className="text-warning-300 font-bold">{movie.rating}</span>
+                </div>
               )}
-              {movie.release_year && <span className="flex items-center gap-1.5 text-neutral-400"><Calendar size={14} />{movie.release_year}</span>}
+              {movie.release_year && (
+                <span className="flex items-center gap-1.5 text-neutral-400">
+                  <Calendar size={13} />{movie.release_year}
+                </span>
+              )}
               {movie.duration_minutes && (
-                <span className="flex items-center gap-1.5 text-neutral-400"><Clock size={14} />{Math.floor(movie.duration_minutes / 60)}h {movie.duration_minutes % 60}m</span>
+                <span className="flex items-center gap-1.5 text-neutral-400">
+                  <Clock size={13} />
+                  {Math.floor(movie.duration_minutes / 60)}h {movie.duration_minutes % 60}m
+                </span>
               )}
-              {movie.language && <span className="flex items-center gap-1.5 text-neutral-400"><Globe size={14} />{movie.language.toUpperCase()}</span>}
+              {movie.language && (
+                <span className="flex items-center gap-1.5 text-neutral-400">
+                  <Globe size={13} />{movie.language.toUpperCase()}
+                </span>
+              )}
+              {movie.views_count !== undefined && movie.views_count > 0 && (
+                <span className="text-neutral-500 text-xs">{movie.views_count.toLocaleString()} views</span>
+              )}
             </div>
+
+            {/* Description */}
             {description && (
-              <div className="mb-5 max-w-2xl">
-                <p className={`text-neutral-300 text-sm leading-relaxed ${!expandedDesc ? 'line-clamp-3' : ''}`}>{description}</p>
-                {description.length > 200 && (
-                  <button onClick={() => setExpandedDesc((v) => !v)} className="flex items-center gap-1 text-brand-400 text-xs mt-1.5 hover:text-brand-300">
-                    {expandedDesc ? <><ChevronUp size={14} /> Show less</> : <><ChevronDown size={14} /> Show more</>}
+              <div className="mb-6 max-w-2xl">
+                <p className={`text-neutral-300 text-sm leading-relaxed ${!expandedDesc ? 'line-clamp-4' : ''}`}>
+                  {description}
+                </p>
+                {description.length > 180 && (
+                  <button
+                    onClick={() => setExpandedDesc((v) => !v)}
+                    className="flex items-center gap-1 text-brand-400 hover:text-brand-300 text-xs mt-2 transition-colors"
+                  >
+                    {expandedDesc ? <><ChevronUp size={13} />Show less</> : <><ChevronDown size={13} />Show more</>}
                   </button>
                 )}
               </div>
             )}
-            <div className="flex gap-3 flex-wrap">
-              <Link to={`/watch/${movie.id}`}
-                className="flex items-center gap-2 px-6 py-3 bg-brand-500 hover:bg-brand-400 text-white font-semibold rounded-lg transition-all shadow-glow hover:shadow-glow-lg">
-                <Play size={18} fill="white" />{t.movie.watch}
-              </Link>
+
+            {/* Action Buttons */}
+            <div className="flex flex-wrap gap-3">
+              {/* Watch button */}
+              {movie.type === 'movie' ? (
+                <Link
+                  to={`/watch/${movie.id}`}
+                  className="flex items-center gap-2 px-7 py-3.5 bg-brand-500 hover:bg-brand-400 text-white font-bold rounded-xl transition-all shadow-glow hover:shadow-glow-lg text-sm"
+                >
+                  <Play size={18} fill="white" />
+                  {t.movie.watch}
+                </Link>
+              ) : episodes.length > 0 ? (
+                <Link
+                  to={`/watch/${movie.id}?ep=${episodes[0].id}`}
+                  className="flex items-center gap-2 px-7 py-3.5 bg-brand-500 hover:bg-brand-400 text-white font-bold rounded-xl transition-all shadow-glow hover:shadow-glow-lg text-sm"
+                >
+                  <Play size={18} fill="white" />
+                  Play S1 E1
+                </Link>
+              ) : null}
+
+              {/* Trailer button */}
+              {trailerYtId && (
+                <button
+                  onClick={() => setShowTrailer(true)}
+                  className="flex items-center gap-2 px-5 py-3.5 bg-surface-700 hover:bg-surface-600 border border-surface-500 text-white font-medium rounded-xl transition-all text-sm"
+                >
+                  <Play size={16} className="text-brand-400" />
+                  Trailer
+                </button>
+              )}
+
+              {/* Watchlist button */}
               {isAuthenticated && (
                 <button
-                  onClick={async () => { if (inList) await removeFromWatchlist(movie.id); else await addToWatchlist(movie.id); }}
-                  className="flex items-center gap-2 px-5 py-3 bg-surface-600 hover:bg-surface-500 border border-neutral-600 text-white font-medium rounded-lg transition-all">
-                  {inList ? <Check size={18} className="text-brand-400" /> : <Plus size={18} />}
+                  onClick={async () => {
+                    if (inList) await removeFromWatchlist(movie.id);
+                    else await addToWatchlist(movie.id);
+                  }}
+                  className={`flex items-center gap-2 px-5 py-3.5 border font-medium rounded-xl transition-all text-sm ${
+                    inList
+                      ? 'bg-brand-500/15 border-brand-500/40 text-brand-300 hover:bg-brand-500/25'
+                      : 'bg-surface-700 hover:bg-surface-600 border-surface-500 text-white'
+                  }`}
+                >
+                  {inList ? <BookmarkCheck size={16} className="text-brand-400" /> : <BookmarkPlus size={16} />}
                   {inList ? t.movie.removeFromList : t.movie.addToList}
                 </button>
               )}
+
+              {/* Share button */}
+              <button
+                onClick={handleShare}
+                className="flex items-center gap-2 px-4 py-3.5 bg-surface-700 hover:bg-surface-600 border border-surface-500 text-white rounded-xl transition-all text-sm"
+              >
+                <Share2 size={15} />
+                {copied ? 'Copied!' : 'Share'}
+              </button>
             </div>
           </div>
         </div>
 
-        {movie.type === 'series' && episodes.length > 0 && (
-          <div className="mt-10">
-            <h2 className="text-xl font-bold text-white mb-4">{t.movie.seasons}</h2>
-            {seasons.length > 1 && (
-              <div className="flex gap-2 mb-4">
-                {seasons.map((s) => (
-                  <button key={s} onClick={() => setActiveSeason(s)}
-                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeSeason === s ? 'bg-brand-500 text-white shadow-glow' : 'bg-surface-700 text-neutral-400 hover:text-white'}`}>
-                    {t.movie.season} {s}
-                  </button>
+        {/* ── Episodes Section ────────────────────────────────────────── */}
+        {movie.type === 'series' && (
+          <div className="mt-12">
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="text-xl font-bold text-white">{t.movie.seasons}</h2>
+              {seasons.length > 1 && (
+                <div className="flex gap-2">
+                  {seasons.map((s) => (
+                    <button
+                      key={s}
+                      onClick={() => setActiveSeason(s)}
+                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                        activeSeason === s
+                          ? 'bg-brand-500 text-white shadow-glow'
+                          : 'bg-surface-700 text-neutral-400 hover:text-white hover:bg-surface-600'
+                      }`}
+                    >
+                      {t.movie.season} {s}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {episodes.length === 0 ? (
+              <div className="p-8 bg-surface-800 rounded-2xl border border-surface-600 text-center text-neutral-500">
+                No episodes available yet.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {seasonEpisodes.map((ep) => (
+                  <Link
+                    key={ep.id}
+                    to={`/watch/${movie.id}?ep=${ep.id}`}
+                    className="flex items-center gap-4 p-4 bg-surface-800 hover:bg-surface-750 rounded-xl border border-surface-600 hover:border-brand-500/40 transition-all group"
+                  >
+                    {/* Thumbnail / number */}
+                    <div className="w-14 h-14 rounded-lg overflow-hidden flex-shrink-0 bg-surface-700 relative">
+                      {ep.thumbnail_url ? (
+                        <img src={ep.thumbnail_url} alt={ep.title} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full bg-surface-600 flex items-center justify-center">
+                          <span className="text-neutral-500 text-sm font-bold">{ep.episode_number}</span>
+                        </div>
+                      )}
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <Play size={18} className="text-white" fill="white" />
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      <p className="text-white text-sm font-semibold group-hover:text-brand-300 transition-colors">
+                        E{ep.episode_number} — {ep.title}
+                      </p>
+                      {ep.description && (
+                        <p className="text-neutral-500 text-xs line-clamp-2 mt-0.5">{ep.description}</p>
+                      )}
+                    </div>
+
+                    {ep.duration_minutes && (
+                      <span className="text-neutral-500 text-xs flex-shrink-0 bg-surface-700 px-2 py-1 rounded">
+                        {ep.duration_minutes}m
+                      </span>
+                    )}
+                  </Link>
                 ))}
               </div>
             )}
-            <div className="space-y-3">
-              {seasonEpisodes.map((ep) => (
-                <Link key={ep.id} to={`/watch/${movie.id}?ep=${ep.id}`}
-                  className="flex items-center gap-4 p-4 bg-surface-800 hover:bg-surface-700 rounded-xl border border-surface-600 transition-all group">
-                  <div className="w-10 h-10 rounded-lg bg-brand-500/20 border border-brand-500/30 flex items-center justify-center flex-shrink-0 group-hover:bg-brand-500 transition-colors">
-                    <Play size={16} className="text-brand-400 group-hover:text-white" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-white text-sm font-medium">E{ep.episode_number} — {ep.title}</p>
-                    {ep.description && <p className="text-neutral-500 text-xs line-clamp-1 mt-0.5">{ep.description}</p>}
-                  </div>
-                  {ep.duration_minutes && <span className="text-neutral-500 text-xs flex-shrink-0">{ep.duration_minutes}m</span>}
-                </Link>
-              ))}
-            </div>
           </div>
         )}
 
+        {/* ── Related Content ─────────────────────────────────────────── */}
         {related.length > 0 && (
-          <div className="mt-10">
+          <div className="mt-12">
             <MovieSlider title={t.movie.relatedMovies} movies={related} />
           </div>
         )}
