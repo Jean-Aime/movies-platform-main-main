@@ -1,6 +1,69 @@
 import { mutation, action } from './_generated/server';
 import { v } from 'convex/values';
 import { api } from './_generated/api';
+import { createAccount } from '@convex-dev/auth/server';
+import { Scrypt } from 'lucia';
+
+/**
+ * Create the default admin account.
+ * Uses the same Scrypt hashing as the Password provider.
+ * Run: npx convex run seed:createAdmin
+ */
+export const createAdmin = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const ADMIN_EMAIL = 'admin@streamvault.com';
+    const ADMIN_PASSWORD = 'Admin@1234';
+
+    // Check if admin already exists in users table
+    const existingUser = await ctx.db
+      .query('users')
+      .withIndex('email', (q) => (q as any).eq('email', ADMIN_EMAIL))
+      .first();
+
+    if (existingUser) {
+      // Make sure profile has admin role
+      const profile = await ctx.db
+        .query('profiles')
+        .withIndex('by_userId', (q) => q.eq('userId', existingUser._id))
+        .unique();
+      if (profile && profile.role !== 'admin') {
+        await ctx.db.patch(profile._id, { role: 'admin' });
+      }
+      return { success: true, message: 'Admin already exists, role confirmed.' };
+    }
+
+    // Hash password using Scrypt (same as Password provider)
+    const hashedPassword = await new Scrypt().hash(ADMIN_PASSWORD);
+
+    // Insert into users table
+    const userId = await ctx.db.insert('users', {
+      email: ADMIN_EMAIL,
+    });
+
+    // Insert into authAccounts table (provider: password, secret: hashed password)
+    await ctx.db.insert('authAccounts', {
+      userId,
+      provider: 'password',
+      providerAccountId: ADMIN_EMAIL,
+      secret: hashedPassword,
+    });
+
+    // Insert profile with admin role
+    await ctx.db.insert('profiles', {
+      userId,
+      email: ADMIN_EMAIL,
+      full_name: 'Stream Admin',
+      role: 'admin',
+      preferred_language: 'en',
+    });
+
+    return {
+      success: true,
+      message: `Admin created: ${ADMIN_EMAIL}`,
+    };
+  },
+});
 
 /**
  * Seed the database with movies, series, episodes, and ads.
