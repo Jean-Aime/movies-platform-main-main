@@ -260,10 +260,15 @@ export function ManageMovies() {
 
             {/* Tab bar */}
             <div className="flex gap-1 px-6 pt-4 pb-0 flex-shrink-0">
-              {(['basic', 'media', 'bunny', 'flags'] as const).map((tab) => (
-                <button key={tab} onClick={() => setActiveTab(tab)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all capitalize ${activeTab === tab ? 'bg-brand-500 text-white' : 'text-neutral-400 hover:text-white hover:bg-surface-700'}`}>
-                  {tab === 'bunny' ? 'Stream' : tab}
+              {([
+                { key: 'basic', label: '📝 Basic' },
+                { key: 'media', label: '🖼️ Images' },
+                { key: 'bunny', label: '🎬 Video' },
+                { key: 'flags', label: '⚙️ Settings' },
+              ] as const).map(({ key, label }) => (
+                <button key={key} onClick={() => setActiveTab(key)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${activeTab === key ? 'bg-brand-500 text-white' : 'text-neutral-400 hover:text-white hover:bg-surface-700'}`}>
+                  {label}
                 </button>
               ))}
             </div>

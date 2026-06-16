@@ -86,13 +86,16 @@ export function UploadMovie() {
   };
 
   const tabs: { key: Tab; label: string }[] = [
-    { key: 'basic', label: 'Basic Info' }, { key: 'media', label: 'Media & URLs' },
-    { key: 'bunny', label: 'Bunny Stream' }, { key: 'flags', label: 'Settings' },
+    { key: 'basic', label: '📝 Basic Info' },
+    { key: 'media', label: '🖼️ Images' },
+    { key: 'bunny', label: '🎬 Video' },
+    { key: 'flags', label: '⚙️ Settings' },
   ];
 
   return (
     <div className="p-6 max-w-3xl animate-fade-in">
-      <h1 className="text-2xl font-bold text-white mb-6">Upload Content</h1>
+      <h1 className="text-2xl font-bold text-white mb-2">Upload Content</h1>
+      <p className="text-neutral-500 text-sm mb-6">Fill in the tabs below. At minimum: <span className="text-white">Basic Info</span> is required. Add images in <span className="text-white">Images</span>, upload the video in <span className="text-white">Video</span>.</p>
 
       {status === 'success' && <div className="mb-4 flex items-center gap-3 p-4 bg-success-500/10 border border-success-500/30 rounded-xl text-success-400"><CheckCircle size={18} />Saved! Redirecting...</div>}
       {status === 'error' && <div className="mb-4 flex items-center gap-3 p-4 bg-error-500/10 border border-error-500/30 rounded-xl text-error-400"><AlertCircle size={18} />{errorMsg}</div>}
