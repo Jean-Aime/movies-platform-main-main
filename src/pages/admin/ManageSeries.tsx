@@ -260,6 +260,24 @@ export function ManageSeries() {
                 <Field label="Bunny Library ID" value={epForm.bunny_library_id} onChange={(v) => setEpForm((f) => f ? { ...f, bunny_library_id: v } : f)} />
               </div>
               <Field label="Bunny Video ID" value={epForm.bunny_video_id} onChange={(v) => setEpForm((f) => f ? { ...f, bunny_video_id: v } : f)} />
+              <div className="flex items-center gap-2 my-1">
+                <div className="flex-1 h-px bg-surface-600" />
+                <span className="text-neutral-500 text-xs">OR upload video</span>
+                <div className="flex-1 h-px bg-surface-600" />
+              </div>
+              <MediaInput
+                label="Upload Episode Video (MP4/WebM — max 50MB)"
+                value={epForm.bunny_video_id.startsWith('convex:') ? epForm.bunny_video_id.replace('convex:', '') : ''}
+                onChange={(url) => {
+                  if (url) {
+                    setEpForm((f) => f ? { ...f, bunny_video_id: `convex:${url}`, bunny_library_id: 'convex' } : f);
+                  } else {
+                    setEpForm((f) => f ? { ...f, bunny_video_id: '', bunny_library_id: '' } : f);
+                  }
+                }}
+                accept="video"
+                placeholder="https://..."
+              />
               <MediaInput
                 label="Thumbnail"
                 value={epForm.thumbnail_url}

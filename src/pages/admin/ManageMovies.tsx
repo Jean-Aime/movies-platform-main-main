@@ -344,8 +344,41 @@ export function ManageMovies() {
 
               {activeTab === 'bunny' && (
                 <>
-                  <Field label="Bunny Library ID" value={editForm.bunny_library_id} onChange={(v) => setField('bunny_library_id', v)} placeholder="123456" />
-                  <Field label="Bunny Video ID" value={editForm.bunny_video_id} onChange={(v) => setField('bunny_video_id', v)} placeholder="abc123..." />
+                  <div className="p-3 bg-surface-700 rounded-xl border border-surface-600">
+                    <p className="text-white text-xs font-semibold mb-2 flex items-center gap-1.5">
+                      <span className="w-5 h-5 rounded-full bg-brand-500 flex items-center justify-center text-white text-xs font-bold">A</span>
+                      Direct Video Upload
+                    </p>
+                    <MediaInput
+                      label="Upload video file (MP4/WebM — max 50MB)"
+                      value={editForm.bunny_video_id.startsWith('convex:') ? editForm.bunny_video_id.replace('convex:', '') : ''}
+                      onChange={(url) => {
+                        if (url) {
+                          setField('bunny_video_id', `convex:${url}`);
+                          setField('bunny_library_id', 'convex');
+                        } else {
+                          setField('bunny_video_id', '');
+                          setField('bunny_library_id', '');
+                        }
+                      }}
+                      accept="video"
+                      placeholder="https://..."
+                      preview
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 h-px bg-surface-600" />
+                    <span className="text-neutral-500 text-xs">OR</span>
+                    <div className="flex-1 h-px bg-surface-600" />
+                  </div>
+                  <div className="p-3 bg-surface-700 rounded-xl border border-surface-600 space-y-3">
+                    <p className="text-white text-xs font-semibold flex items-center gap-1.5">
+                      <span className="w-5 h-5 rounded-full bg-orange-500 flex items-center justify-center text-white text-xs font-bold">B</span>
+                      Bunny Stream IDs
+                    </p>
+                    <Field label="Bunny Library ID" value={editForm.bunny_library_id === 'convex' ? '' : editForm.bunny_library_id} onChange={(v) => setField('bunny_library_id', v)} placeholder="123456" />
+                    <Field label="Bunny Video ID" value={editForm.bunny_video_id.startsWith('convex:') ? '' : editForm.bunny_video_id} onChange={(v) => setField('bunny_video_id', v)} placeholder="abc123..." />
+                  </div>
                 </>
               )}
 

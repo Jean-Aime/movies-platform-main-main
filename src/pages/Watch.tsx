@@ -94,10 +94,17 @@ export function Watch() {
   const getVideoSource = useCallback(() => {
     const target = episode ?? movie;
     if (!target?.bunny_video_id || !target.bunny_library_id) return null;
-    return { videoId: target.bunny_video_id, libraryId: target.bunny_library_id };
+
+    // Convex Storage direct video URL
+    if (target.bunny_library_id === 'convex') {
+      return { type: 'direct' as const, url: target.bunny_video_id };
+    }
+
+    // Bunny Stream HLS
+    return { type: 'bunny' as const, videoId: target.bunny_video_id, libraryId: target.bunny_library_id };
   }, [movie, episode]);
 
-  // ── HLS setup ─────────────────────────────────────────────────────────
+  // ── HLS / Direct video setup ───────────────────────────────────────────
   useEffect(() => {
     if (adPlaying || loading) return;
     const src = getVideoSource();
@@ -107,6 +114,16 @@ export function Watch() {
 
     hlsRef.current?.destroy();
     hlsRef.current = null;
+
+    // Direct MP4 (Convex Storage)
+    if (src.type === 'direct') {
+      video.src = src.url;
+      video.addEventListener('loadedmetadata', () => {
+        if (savedProgress > 10) video.currentTime = savedProgress;
+        video.play().catch(() => {});
+      }, { once: true });
+      return;
+    }
 
     const hlsUrl = getBunnyHLSUrl(src.libraryId, src.videoId);
 
@@ -189,7 +206,7 @@ export function Watch() {
   };
 
   const src = getVideoSource();
-  const iframeUrl = src ? getBunnyStreamUrl(src.libraryId, src.videoId) : null;
+  const iframeUrl = src?.type === 'bunny' ? getBunnyStreamUrl(src.libraryId, src.videoId) : null;
   const hasBunnyVideo = !!src;
 
   // ── Next/prev episode ──────────────────────────────────────────────────
