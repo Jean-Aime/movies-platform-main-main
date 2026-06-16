@@ -5,6 +5,7 @@ import { useQuery, useMutation } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import type { Episode, Movie } from '../../types';
+import { MediaInput } from '../../components/MediaInput/MediaInput';
 
 function toMovie(doc: any): Movie {
   return { ...doc, id: doc._id, created_at: new Date(doc._creationTime).toISOString(), updated_at: new Date(doc._creationTime).toISOString() };
@@ -181,6 +182,14 @@ export function ManageSeries() {
                         <Field label="Duration (min)" value={newEpForm.duration_minutes} onChange={(v) => setNewEpForm((f) => ({ ...f, duration_minutes: v }))} type="number" placeholder="45" />
                         <Field label="Bunny Video ID" value={newEpForm.bunny_video_id} onChange={(v) => setNewEpForm((f) => ({ ...f, bunny_video_id: v }))} placeholder="abc123" />
                       </div>
+                      <MediaInput
+                        label="Thumbnail"
+                        value={newEpForm.thumbnail_url}
+                        onChange={(v) => setNewEpForm((f) => ({ ...f, thumbnail_url: v }))}
+                        accept="image"
+                        placeholder="https://..."
+                        preview
+                      />
                       <div className="flex gap-2">
                         <button onClick={() => handleAddEpisode(s.id)} disabled={addingSaving || !newEpForm.title.trim()}
                           className="flex items-center gap-1.5 px-4 py-2 bg-brand-500 hover:bg-brand-400 disabled:bg-brand-700 text-white text-xs font-semibold rounded-lg transition-all">
@@ -251,7 +260,14 @@ export function ManageSeries() {
                 <Field label="Bunny Library ID" value={epForm.bunny_library_id} onChange={(v) => setEpForm((f) => f ? { ...f, bunny_library_id: v } : f)} />
               </div>
               <Field label="Bunny Video ID" value={epForm.bunny_video_id} onChange={(v) => setEpForm((f) => f ? { ...f, bunny_video_id: v } : f)} />
-              <Field label="Thumbnail URL" value={epForm.thumbnail_url} onChange={(v) => setEpForm((f) => f ? { ...f, thumbnail_url: v } : f)} placeholder="https://..." />
+              <MediaInput
+                label="Thumbnail"
+                value={epForm.thumbnail_url}
+                onChange={(v) => setEpForm((f) => f ? { ...f, thumbnail_url: v } : f)}
+                accept="image"
+                placeholder="https://..."
+                preview
+              />
             </div>
             <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-surface-600">
               <button onClick={closeEdit} className="px-4 py-2 bg-surface-700 hover:bg-surface-600 border border-surface-500 text-neutral-300 text-sm rounded-lg transition-all">Cancel</button>

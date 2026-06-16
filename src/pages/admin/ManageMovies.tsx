@@ -5,6 +5,7 @@ import { useQuery, useMutation } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import type { Movie } from '../../types';
+import { MediaInput } from '../../components/MediaInput/MediaInput';
 
 const GENRES = ['Action', 'Adventure', 'Comedy', 'Drama', 'Horror', 'Thriller', 'Romance', 'Sci-Fi', 'Animation', 'Documentary', 'Fantasy', 'Crime'];
 
@@ -315,12 +316,29 @@ export function ManageMovies() {
 
               {activeTab === 'media' && (
                 <>
-                  <Field label="Poster URL" value={editForm.poster_url} onChange={(v) => setField('poster_url', v)} placeholder="https://..." />
-                  {editForm.poster_url && (
-                    <img src={editForm.poster_url} alt="" className="w-20 rounded-lg object-cover aspect-[2/3]" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-                  )}
-                  <Field label="Backdrop URL" value={editForm.backdrop_url} onChange={(v) => setField('backdrop_url', v)} placeholder="https://..." />
-                  <Field label="Trailer URL (YouTube)" value={editForm.trailer_url} onChange={(v) => setField('trailer_url', v)} placeholder="https://youtube.com/watch?v=..." />
+                  <MediaInput
+                    label="Poster Image"
+                    value={editForm.poster_url}
+                    onChange={(v) => setField('poster_url', v)}
+                    accept="image"
+                    placeholder="https://..."
+                    preview
+                  />
+                  <MediaInput
+                    label="Backdrop Image"
+                    value={editForm.backdrop_url}
+                    onChange={(v) => setField('backdrop_url', v)}
+                    accept="image"
+                    placeholder="https://..."
+                    preview
+                  />
+                  <MediaInput
+                    label="Trailer URL (YouTube)"
+                    value={editForm.trailer_url}
+                    onChange={(v) => setField('trailer_url', v)}
+                    accept="any"
+                    placeholder="https://youtube.com/watch?v=..."
+                  />
                 </>
               )}
 

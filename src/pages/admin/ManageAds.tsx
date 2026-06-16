@@ -3,6 +3,7 @@ import { Megaphone, Trash2, Eye, EyeOff, ExternalLink, Pencil, X, Save, Plus } f
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
+import { MediaInput } from '../../components/MediaInput/MediaInput';
 
 type AdType = 'preroll' | 'banner' | 'midroll';
 
@@ -210,11 +211,23 @@ export function ManageAds() {
                 </div>
               </div>
 
-              <Field label="Image URL (thumbnail/banner)" value={form.image_url} onChange={(v) => setField('image_url', v)} placeholder="https://..." />
-              {form.image_url && <img src={form.image_url} alt="" className="w-full max-h-24 rounded-lg object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />}
+              <MediaInput
+                label="Image / Banner"
+                value={form.image_url}
+                onChange={(v) => setField('image_url', v)}
+                accept="image"
+                placeholder="https://..."
+                preview
+              />
 
               {(form.type === 'preroll' || form.type === 'midroll') && (
-                <Field label="Video URL (mp4)" value={form.media_url} onChange={(v) => setField('media_url', v)} placeholder="https://.../video.mp4" />
+                <MediaInput
+                  label="Video File (mp4)"
+                  value={form.media_url}
+                  onChange={(v) => setField('media_url', v)}
+                  accept="video"
+                  placeholder="https://.../video.mp4"
+                />
               )}
 
               <Field label="Click URL (landing page)" value={form.click_url} onChange={(v) => setField('click_url', v)} placeholder="https://..." />

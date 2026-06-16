@@ -4,6 +4,7 @@ import { Upload, Film, Tv, CheckCircle, AlertCircle, Info } from 'lucide-react';
 import { useMutation } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import { createBunnyVideo, uploadVideoToBunny } from '../../services/bunny';
+import { MediaInput } from '../../components/MediaInput/MediaInput';
 
 const GENRES = ['Action', 'Adventure', 'Comedy', 'Drama', 'Horror', 'Thriller', 'Romance', 'Sci-Fi', 'Animation', 'Documentary', 'Fantasy', 'Crime'];
 type Tab = 'basic' | 'media' | 'bunny' | 'flags';
@@ -163,11 +164,30 @@ export function UploadMovie() {
         )}
 
         {activeTab === 'media' && (
-          <div className="space-y-4 bg-surface-800 rounded-xl p-6 border border-surface-600">
-            <F label="Poster URL" value={form.poster_url} onChange={(v) => set('poster_url', v)} placeholder="https://..." />
-            {form.poster_url && <img src={form.poster_url} alt="" className="w-24 rounded-lg object-cover aspect-[2/3]" onError={(e) => (e.currentTarget.style.display = 'none')} />}
-            <F label="Backdrop URL" value={form.backdrop_url} onChange={(v) => set('backdrop_url', v)} placeholder="https://..." />
-            <F label="Trailer URL" value={form.trailer_url} onChange={(v) => set('trailer_url', v)} placeholder="https://..." />
+          <div className="space-y-5 bg-surface-800 rounded-xl p-6 border border-surface-600">
+            <MediaInput
+              label="Poster Image"
+              value={form.poster_url}
+              onChange={(v) => set('poster_url', v)}
+              accept="image"
+              placeholder="https://image.tmdb.org/..."
+              preview
+            />
+            <MediaInput
+              label="Backdrop Image"
+              value={form.backdrop_url}
+              onChange={(v) => set('backdrop_url', v)}
+              accept="image"
+              placeholder="https://..."
+              preview
+            />
+            <MediaInput
+              label="Trailer URL (YouTube link)"
+              value={form.trailer_url}
+              onChange={(v) => set('trailer_url', v)}
+              accept="any"
+              placeholder="https://youtube.com/watch?v=..."
+            />
           </div>
         )}
 
