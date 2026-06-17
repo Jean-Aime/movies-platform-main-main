@@ -11,6 +11,7 @@
 import type * as advertisements from "../advertisements.js";
 import type * as auth from "../auth.js";
 import type * as episodes from "../episodes.js";
+import type * as files from "../files.js";
 import type * as http from "../http.js";
 import type * as movies from "../movies.js";
 import type * as profiles from "../profiles.js";
@@ -28,6 +29,7 @@ declare const fullApi: ApiFromModules<{
   advertisements: typeof advertisements;
   auth: typeof auth;
   episodes: typeof episodes;
+  files: typeof files;
   http: typeof http;
   movies: typeof movies;
   profiles: typeof profiles;
