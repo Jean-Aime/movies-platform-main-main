@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Play, Pause, Volume2, VolumeX, Maximize, Minimize,
-  SkipForward, SkipBack, Settings, X, Check, Loader2,
+  SkipForward, SkipBack, Settings, X, Loader2,
 } from 'lucide-react';
 import Hls from 'hls.js';
 import { useQuery } from 'convex/react';
@@ -11,7 +11,6 @@ import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import { getBunnyHLSUrl, getBunnyStreamUrl } from '../services/bunny';
 import type { Movie, Episode, Advertisement } from '../types';
-import { useTranslation } from '../hooks/useTranslation';
 import { useWatchHistory } from '../hooks/useWatchlist';
 
 /* ─── helpers ─────────────────────────────────────────────────────── */
@@ -34,14 +33,12 @@ type VideoSource =
   | null;
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
-const QUALITIES = ['Auto', '1080p', '720p', '480p', '360p'];
 
 export function Watch() {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const epId = searchParams.get('ep');
   const navigate = useNavigate();
-  const t = useTranslation();
   const { isAuthenticated } = useConvexAuth();
 
   /* ── player state ─────────────────────────────────────────────────── */
@@ -91,13 +88,13 @@ export function Watch() {
 
   /* ── source resolution ────────────────────────────────────────────── */
   const getSource = useCallback((): VideoSource => {
-    const t = episode ?? movie;
-    if (!t?.bunny_video_id || !t.bunny_library_id) return null;
-    if (t.bunny_library_id === 'convex') {
-      const url = t.bunny_video_id.startsWith('convex:') ? t.bunny_video_id.slice(7) : t.bunny_video_id;
+    const target = episode ?? movie;
+    if (!target?.bunny_video_id || !target.bunny_library_id) return null;
+    if (target.bunny_library_id === 'convex') {
+      const url = target.bunny_video_id.startsWith('convex:') ? target.bunny_video_id.slice(7) : target.bunny_video_id;
       return { type: 'direct', url };
     }
-    return { type: 'bunny', videoId: t.bunny_video_id, libraryId: t.bunny_library_id };
+    return { type: 'bunny', videoId: target.bunny_video_id, libraryId: target.bunny_library_id };
   }, [movie, episode]);
 
   /* ── reset on source change ───────────────────────────────────────── */
