@@ -337,5 +337,3 @@ export function CreateSeries() {
     </div>
   );
 }
-
-import React from 'react';
