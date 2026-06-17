@@ -1,6 +1,7 @@
 import { useState, FormEvent } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Upload, Film, Tv, CheckCircle, AlertCircle, Info } from 'lucide-react';
+import { Upload, Film, Tv, CheckCircle, AlertCircle, Info, FileText, Image, Video, Settings } from 'lucide-react';
 import { useMutation } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import { createBunnyVideo, uploadVideoToBunny } from '../../services/bunny';
@@ -38,11 +39,9 @@ export function UploadMovie() {
     let videoId = form.bunny_video_id.trim();
     let libraryId = form.bunny_library_id.trim();
 
-    // Option A: Convex Storage video (prefixed with "convex:")
-    if (videoId.startsWith('convex:')) {
-      // Already uploaded via MediaInput — strip the prefix and use the URL as video ID
-      videoId = videoId.replace('convex:', '');
-      libraryId = 'convex';
+    // Option A: Convex Storage — URL already stored clean, library_id = 'convex'
+    if (libraryId === 'convex') {
+      // Nothing to do — videoId is already the full URL
     }
     // Option B: Bunny Stream file upload
     else if (videoFile && bunnyApiKey && libraryId) {
@@ -85,11 +84,11 @@ export function UploadMovie() {
     }
   };
 
-  const tabs: { key: Tab; label: string }[] = [
-    { key: 'basic', label: '📝 Basic Info' },
-    { key: 'media', label: '🖼️ Images' },
-    { key: 'bunny', label: '🎬 Video' },
-    { key: 'flags', label: '⚙️ Settings' },
+  const tabs: { key: Tab; label: string; icon: React.ReactNode }[] = [
+    { key: 'basic', label: 'Basic Info', icon: <FileText size={13} /> },
+    { key: 'media', label: 'Images', icon: <Image size={13} /> },
+    { key: 'bunny', label: 'Video', icon: <Video size={13} /> },
+    { key: 'flags', label: 'Settings', icon: <Settings size={13} /> },
   ];
 
   return (
@@ -113,10 +112,10 @@ export function UploadMovie() {
 
       <form onSubmit={handleSubmit}>
         <div className="flex gap-1 bg-surface-800 rounded-xl p-1 mb-6 border border-surface-600">
-          {tabs.map(({ key, label }) => (
+          {tabs.map(({ key, label, icon }) => (
             <button key={key} type="button" onClick={() => setActiveTab(key)}
-              className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all ${activeTab === key ? 'bg-brand-500 text-white shadow-glow' : 'text-neutral-400 hover:text-white'}`}>
-              {label}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-sm font-medium rounded-lg transition-all ${activeTab === key ? 'bg-brand-500 text-white shadow-glow' : 'text-neutral-400 hover:text-white'}`}>
+              {icon}{label}
             </button>
           ))}
         </div>
@@ -213,10 +212,10 @@ export function UploadMovie() {
               </div>
               <MediaInput
                 label="Video File (MP4, WebM, MOV — max 50MB)"
-                value={form.bunny_video_id.startsWith('convex:') ? form.bunny_video_id.replace('convex:', '') : ''}
+                value={form.bunny_library_id === 'convex' ? form.bunny_video_id : ''}
                 onChange={(url) => {
                   if (url) {
-                    set('bunny_video_id', `convex:${url}`);
+                    set('bunny_video_id', url);
                     set('bunny_library_id', 'convex');
                   } else {
                     set('bunny_video_id', '');
@@ -249,7 +248,7 @@ export function UploadMovie() {
               </div>
               <div className="space-y-3">
                 <F label="Bunny Library ID" value={form.bunny_library_id === 'convex' ? '' : form.bunny_library_id} onChange={(v) => set('bunny_library_id', v)} placeholder="123456" />
-                <F label="Bunny Video ID (paste existing ID)" value={form.bunny_video_id.startsWith('convex:') ? '' : form.bunny_video_id} onChange={(v) => set('bunny_video_id', v)} placeholder="abc123-def456..." />
+                <F label="Bunny Video ID (paste existing ID)" value={form.bunny_library_id === 'convex' ? '' : form.bunny_video_id} onChange={(v) => set('bunny_video_id', v)} placeholder="abc123-def456..." />
                 <div>
                   <label className="block text-sm font-medium text-neutral-300 mb-1.5">Or Upload via Bunny API</label>
                   <input type="file" accept="video/*" onChange={(e) => setVideoFile(e.target.files?.[0] ?? null)}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Film, Tv, Eye, EyeOff, Trash2, Search, Plus, Pencil, X, Save } from 'lucide-react';
+import { Film, Tv, Eye, EyeOff, Trash2, Search, Plus, Pencil, X, Save, FileText, Image, Video, Settings } from 'lucide-react';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
@@ -261,14 +261,14 @@ export function ManageMovies() {
             {/* Tab bar */}
             <div className="flex gap-1 px-6 pt-4 pb-0 flex-shrink-0">
               {([
-                { key: 'basic', label: '📝 Basic' },
-                { key: 'media', label: '🖼️ Images' },
-                { key: 'bunny', label: '🎬 Video' },
-                { key: 'flags', label: '⚙️ Settings' },
-              ] as const).map(({ key, label }) => (
+                { key: 'basic' as const, label: 'Basic', icon: <FileText size={12} /> },
+                { key: 'media' as const, label: 'Images', icon: <Image size={12} /> },
+                { key: 'bunny' as const, label: 'Video', icon: <Video size={12} /> },
+                { key: 'flags' as const, label: 'Settings', icon: <Settings size={12} /> },
+              ]).map(({ key, label, icon }) => (
                 <button key={key} onClick={() => setActiveTab(key)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${activeTab === key ? 'bg-brand-500 text-white' : 'text-neutral-400 hover:text-white hover:bg-surface-700'}`}>
-                  {label}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${activeTab === key ? 'bg-brand-500 text-white' : 'text-neutral-400 hover:text-white hover:bg-surface-700'}`}>
+                  {icon}{label}
                 </button>
               ))}
             </div>
@@ -356,10 +356,10 @@ export function ManageMovies() {
                     </p>
                     <MediaInput
                       label="Upload video file (MP4/WebM — max 50MB)"
-                      value={editForm.bunny_video_id.startsWith('convex:') ? editForm.bunny_video_id.replace('convex:', '') : ''}
+                      value={editForm.bunny_library_id === 'convex' ? editForm.bunny_video_id : ''}
                       onChange={(url) => {
                         if (url) {
-                          setField('bunny_video_id', `convex:${url}`);
+                          setField('bunny_video_id', url);
                           setField('bunny_library_id', 'convex');
                         } else {
                           setField('bunny_video_id', '');
@@ -382,7 +382,7 @@ export function ManageMovies() {
                       Bunny Stream IDs
                     </p>
                     <Field label="Bunny Library ID" value={editForm.bunny_library_id === 'convex' ? '' : editForm.bunny_library_id} onChange={(v) => setField('bunny_library_id', v)} placeholder="123456" />
-                    <Field label="Bunny Video ID" value={editForm.bunny_video_id.startsWith('convex:') ? '' : editForm.bunny_video_id} onChange={(v) => setField('bunny_video_id', v)} placeholder="abc123..." />
+                    <Field label="Bunny Video ID" value={editForm.bunny_library_id === 'convex' ? '' : editForm.bunny_video_id} onChange={(v) => setField('bunny_video_id', v)} placeholder="abc123..." />
                   </div>
                 </>
               )}

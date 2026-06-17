@@ -79,7 +79,12 @@ export function Watch() {
     const vid = target.bunny_video_id;
     const lib = target.bunny_library_id;
     if (!vid || !lib) return null;
-    if (lib === 'convex') return { type: 'direct', url: vid };
+    // Direct upload to Convex Storage — library_id is 'convex', video_id is the full URL
+    if (lib === 'convex') {
+      // Strip legacy 'convex:' prefix if present in old records
+      const url = vid.startsWith('convex:') ? vid.slice(7) : vid;
+      return { type: 'direct', url };
+    }
     return { type: 'bunny', videoId: vid, libraryId: lib };
   }, [movie, episode]);
 

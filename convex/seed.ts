@@ -171,3 +171,35 @@ export const promoteAdmin = mutation({
     return { success: true, message: `${targetEmail} promoted to admin.` };
   },
 });
+
+/**
+ * One-time migration: strip 'convex:' prefix from bunny_video_id fields.
+ * Run: npx convex run seed:fixConvexPrefix
+ */
+export const fixConvexPrefix = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const movies = await ctx.db.query('movies').collect();
+    let fixed = 0;
+    for (const m of movies) {
+      if (m.bunny_video_id?.startsWith('convex:')) {
+        await ctx.db.patch(m._id, {
+          bunny_video_id: m.bunny_video_id.slice(7),
+          bunny_library_id: 'convex',
+        });
+        fixed++;
+      }
+    }
+    const episodes = await ctx.db.query('episodes').collect();
+    for (const ep of episodes) {
+      if (ep.bunny_video_id?.startsWith('convex:')) {
+        await ctx.db.patch(ep._id, {
+          bunny_video_id: ep.bunny_video_id.slice(7),
+          bunny_library_id: 'convex',
+        });
+        fixed++;
+      }
+    }
+    return { fixed };
+  },
+});
