@@ -1,4 +1,8 @@
 {
+  "buildCommand": "npm run build",
+  "env": {
+    "VITE_CONVEX_URL": "https://confident-porcupine-704.eu-west-1.convex.cloud"
+  },
   "rewrites": [
     { "source": "/(.*)", "destination": "/" }
   ]
