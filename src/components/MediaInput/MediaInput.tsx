@@ -20,7 +20,12 @@ const ACCEPT_MAP: Record<MediaType, string> = {
   any: 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm',
 };
 
-const MAX_MB = 50;
+const MAX_VIDEO_MB = 1024; // 1 GB for videos
+const MAX_IMAGE_MB = 10;  // 10 MB for images
+
+function getMaxMB(accept: MediaType) {
+  return accept === 'video' ? MAX_VIDEO_MB : MAX_IMAGE_MB;
+}
 
 export function MediaInput({
   label, value, onChange, accept = 'image', placeholder, preview = false, className,
@@ -28,20 +33,27 @@ export function MediaInput({
   const [mode, setMode] = useState<'url' | 'upload'>('url');
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [uploadedMB, setUploadedMB] = useState(0);
+  const [totalMB, setTotalMB] = useState(0);
   const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
+  const uploadStartRef = useRef<number>(0);
   const generateUploadUrl = useMutation(api.files.generateUploadUrl);
   const getUploadUrl = useMutation(api.files.getUploadUrl);
 
   const handleFile = async (file: File) => {
     if (!file) return;
-    if (file.size > MAX_MB * 1024 * 1024) {
-      setError(`File too large. Max ${MAX_MB}MB.`);
+    const maxMB = getMaxMB(accept);
+    if (file.size > maxMB * 1024 * 1024) {
+      setError(`File too large. Max ${maxMB >= 1024 ? `${maxMB / 1024}GB` : `${maxMB}MB`}.`);
       return;
     }
     setError('');
     setUploading(true);
     setProgress(0);
+    setUploadedMB(0);
+    setTotalMB(file.size / (1024 * 1024));
+    uploadStartRef.current = Date.now();
 
     try {
       // 1. Get Convex signed upload URL
@@ -51,7 +63,11 @@ export function MediaInput({
       const result = await new Promise<{ storageId: string }>((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable) setProgress(Math.round((e.loaded / e.total) * 100));
+          if (e.lengthComputable) {
+            const pct = Math.round((e.loaded / e.total) * 100);
+            setProgress(pct);
+            setUploadedMB(e.loaded / (1024 * 1024));
+          }
         };
         xhr.onload = () => {
           if (xhr.status === 200) {
@@ -77,6 +93,8 @@ export function MediaInput({
     } finally {
       setUploading(false);
       setProgress(0);
+      setUploadedMB(0);
+      setTotalMB(0);
       if (fileRef.current) fileRef.current.value = '';
     }
   };
@@ -153,12 +171,10 @@ export function MediaInput({
             {uploading ? (
               <>
                 <Loader2 size={22} className="text-brand-400 animate-spin mb-2" />
-                <p className="text-brand-300 text-xs font-semibold">Uploading {progress}%</p>
-                <div className="w-36 mt-2.5 h-1.5 bg-surface-600 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-brand-500 rounded-full transition-all duration-200"
-                    style={{ width: `${progress}%` }}
-                  />
+                <p className="text-brand-300 text-xs font-semibold">{progress}% uploaded</p>
+                <p className="text-neutral-500 text-xs mt-0.5">{uploadedMB.toFixed(1)} / {totalMB.toFixed(1)} MB</p>
+                <div className="w-48 mt-2.5 h-2 bg-surface-600 rounded-full overflow-hidden">
+                  <div className="h-full bg-brand-500 rounded-full transition-all duration-300" style={{ width: `${progress}%` }} />
                 </div>
               </>
             ) : (
@@ -170,12 +186,11 @@ export function MediaInput({
                 <p className="text-neutral-300 text-xs font-medium">Click or drag & drop</p>
                 <p className="text-neutral-500 text-xs mt-0.5">
                   {accept === 'image'
-                    ? 'JPEG, PNG, WebP, GIF'
+                    ? 'JPEG, PNG, WebP, GIF · Max 10 MB'
                     : accept === 'video'
-                    ? 'MP4, WebM, MOV'
-                    : 'Images or Videos'
+                    ? 'MP4, WebM, MOV · Max 1 GB'
+                    : 'Images (10MB) or Videos (1GB)'
                   }
-                  {' · Max 50 MB'}
                 </p>
               </>
             )}
