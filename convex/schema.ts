@@ -14,6 +14,12 @@ export default defineSchema({
     preferred_language: v.string(),
   }).index('by_userId', ['userId']),
 
+  interpreters: defineTable({
+    name: v.string(),
+    photo_url: v.optional(v.string()),
+    bio: v.optional(v.string()),
+  }),
+
   movies: defineTable({
     title: v.string(),
     title_fr: v.optional(v.string()),
@@ -38,6 +44,8 @@ export default defineSchema({
     is_published: v.boolean(),
     is_featured: v.boolean(),
     is_trending: v.boolean(),
+    is_new: v.optional(v.boolean()),
+    interpreter_ids: v.optional(v.array(v.id('interpreters'))),
     created_by: v.optional(v.id('users')),
   })
     .index('by_published', ['is_published'])
