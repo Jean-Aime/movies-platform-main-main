@@ -38,11 +38,10 @@ export function AdminDashboard() {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
         {[
           { to: '/admin/upload', icon: Upload, color: 'text-brand-400', bg: 'bg-brand-500/10', hbg: 'group-hover:bg-brand-500/20', label: 'Upload Movie', desc: 'Add new content' },
           { to: '/admin/movies', icon: Film, color: 'text-blue-400', bg: 'bg-blue-500/10', hbg: 'group-hover:bg-blue-500/20', label: 'Manage Movies', desc: 'Edit & publish' },
-          { to: '/admin/ads', icon: TrendingUp, color: 'text-green-400', bg: 'bg-green-500/10', hbg: 'group-hover:bg-green-500/20', label: 'Manage Ads', desc: 'Configure ads' },
         ].map(({ to, icon: Icon, color, bg, hbg, label, desc }) => (
           <Link key={to} to={to}
             className="flex items-center gap-4 p-5 bg-surface-800 hover:bg-surface-700 rounded-xl border border-surface-600 transition-all group">

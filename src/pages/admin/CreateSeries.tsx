@@ -12,15 +12,17 @@ type Tab = 'basic' | 'media' | 'episodes' | 'settings';
 
 type EpDraft = {
   id: string; season: number; episode: number;
-  title: string; description: string;
+  title: string; title_fr: string; title_rw: string; title_sw: string;
+  description: string; description_fr: string; description_rw: string; description_sw: string;
   thumbnail_url: string; bunny_video_id: string; bunny_library_id: string;
   duration_minutes: string;
 };
 
 const mkEp = (season: number, episode: number): EpDraft => ({
   id: `${Date.now()}-${Math.random()}`, season, episode,
-  title: '', description: '', thumbnail_url: '',
-  bunny_video_id: '', bunny_library_id: '', duration_minutes: '',
+  title: '', title_fr: '', title_rw: '', title_sw: '',
+  description: '', description_fr: '', description_rw: '', description_sw: '',
+  thumbnail_url: '', bunny_video_id: '', bunny_library_id: '', duration_minutes: '',
 });
 
 function Field({ label, value, onChange, type = 'text', placeholder, rows }: {
@@ -74,6 +76,7 @@ export function CreateSeries() {
   const [isPublished, setIsPublished] = useState(false);
   const [isFeatured, setIsFeatured] = useState(false);
   const [isTrending, setIsTrending] = useState(false);
+  const [isNew, setIsNew] = useState(false);
 
   // Episodes
   const [episodes, setEpisodes] = useState<EpDraft[]>([mkEp(1, 1)]);
@@ -115,7 +118,7 @@ export function CreateSeries() {
         release_year: releaseYear ? parseInt(releaseYear) : undefined,
         language: language || undefined, genre: genre.length > 0 ? genre : undefined,
         rating: rating ? parseFloat(rating) : undefined,
-        is_published: isPublished, is_featured: isFeatured, is_trending: isTrending,
+        is_published: isPublished, is_featured: isFeatured, is_trending: isTrending, is_new: isNew,
       });
 
       // Create all episodes
@@ -125,7 +128,13 @@ export function CreateSeries() {
           movie_id: seriesId as Id<'movies'>,
           season_number: ep.season, episode_number: ep.episode,
           title: ep.title,
+          title_fr: ep.title_fr || undefined,
+          title_rw: ep.title_rw || undefined,
+          title_sw: ep.title_sw || undefined,
           description: ep.description || undefined,
+          description_fr: ep.description_fr || undefined,
+          description_rw: ep.description_rw || undefined,
+          description_sw: ep.description_sw || undefined,
           thumbnail_url: ep.thumbnail_url || undefined,
           bunny_video_id: ep.bunny_video_id || undefined,
           bunny_library_id: ep.bunny_library_id || undefined,
@@ -278,8 +287,13 @@ export function CreateSeries() {
                           <Field label="Duration (min)" value={ep.duration_minutes} onChange={(v) => updateEp(ep.id, { duration_minutes: v })} type="number" placeholder="45" />
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-                          <Field label="Episode Title *" value={ep.title} onChange={(v) => updateEp(ep.id, { title: v })} placeholder={`S${ep.season}E${ep.episode} title`} />
-                          <Field label="Description" value={ep.description} onChange={(v) => updateEp(ep.id, { description: v })} placeholder="Brief description..." />
+                          <Field label="Episode Title (EN) *" value={ep.title} onChange={(v) => updateEp(ep.id, { title: v })} placeholder={`S${ep.season}E${ep.episode} title`} />
+                          <Field label="Description (EN)" value={ep.description} onChange={(v) => updateEp(ep.id, { description: v })} placeholder="Brief description..." />
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+                          <Field label="Titre (FR)" value={ep.title_fr} onChange={(v) => updateEp(ep.id, { title_fr: v })} placeholder="Titre" />
+                          <Field label="Umutwe (RW)" value={ep.title_rw} onChange={(v) => updateEp(ep.id, { title_rw: v })} placeholder="Umutwe" />
+                          <Field label="Kichwa (SW)" value={ep.title_sw} onChange={(v) => updateEp(ep.id, { title_sw: v })} placeholder="Kichwa" />
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <MediaInput
@@ -319,6 +333,7 @@ export function CreateSeries() {
             <Toggle label="Published" desc="Visible to all users on the platform" value={isPublished} onChange={setIsPublished} />
             <Toggle label="Featured" desc="Show on the hero banner on homepage" value={isFeatured} onChange={setIsFeatured} />
             <Toggle label="Trending" desc="Show in the trending section" value={isTrending} onChange={setIsTrending} />
+            <Toggle label="New Release" desc="Mark as new content" value={isNew} onChange={setIsNew} />
           </div>
         )}
 

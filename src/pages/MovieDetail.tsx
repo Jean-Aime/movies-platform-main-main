@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Play, Plus, Check, Star, Clock, Calendar, Globe,
-  ChevronDown, ChevronUp, Share2, BookmarkPlus, BookmarkCheck,
+  ChevronDown, ChevronUp, Share2, BookmarkPlus, BookmarkCheck, ArrowLeft,
 } from 'lucide-react';
 import { useQuery, useMutation } from 'convex/react';
 import { useConvexAuth } from 'convex/react';
@@ -25,6 +25,7 @@ function toEpisode(doc: any): Episode {
 export function MovieDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const [activeSeason, setActiveSeason] = useState(1);
   const [expandedDesc, setExpandedDesc] = useState(false);
   const [imgError, setImgError] = useState(false);
@@ -109,6 +110,15 @@ export function MovieDetail() {
 
   return (
     <div className="animate-fade-in min-h-screen">
+      {/* Back Button */}
+      <button
+        onClick={() => navigate(-1)}
+        className="fixed top-20 md:top-16 left-4 md:left-10 z-20 flex items-center gap-2 px-4 py-2.5 bg-surface-800/95 hover:bg-surface-700 border border-surface-600 text-white rounded-xl transition-all backdrop-blur-sm shadow-lg text-sm font-medium"
+      >
+        <ArrowLeft size={16} />
+        Back
+      </button>
+
       {/* ── Hero Backdrop ────────────────────────────────────────────── */}
       <div className="relative w-full" style={{ height: 'clamp(320px, 55vw, 560px)' }}>
         {backdropUrl && !imgError ? (

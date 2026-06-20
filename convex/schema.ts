@@ -58,7 +58,13 @@ export default defineSchema({
     season_number: v.number(),
     episode_number: v.number(),
     title: v.string(),
+    title_fr: v.optional(v.string()),
+    title_rw: v.optional(v.string()),
+    title_sw: v.optional(v.string()),
     description: v.optional(v.string()),
+    description_fr: v.optional(v.string()),
+    description_rw: v.optional(v.string()),
+    description_sw: v.optional(v.string()),
     bunny_video_id: v.optional(v.string()),
     bunny_library_id: v.optional(v.string()),
     duration_minutes: v.optional(v.number()),
@@ -83,16 +89,21 @@ export default defineSchema({
     .index('by_user', ['user_id'])
     .index('by_user_movie', ['user_id', 'movie_id']),
 
-  advertisements: defineTable({
-    title: v.string(),
-    type: v.union(v.literal('preroll'), v.literal('banner'), v.literal('midroll')),
-    media_url: v.optional(v.string()),
-    click_url: v.optional(v.string()),
+  interpreters: defineTable({
+    name: v.string(),
+    bio: v.optional(v.string()),
     image_url: v.optional(v.string()),
-    duration_seconds: v.number(),
-    is_active: v.boolean(),
-    skip_after_seconds: v.number(),
-    position: v.optional(v.string()),
-    clicks_count: v.number(),
-  }).index('by_active', ['is_active']),
+    photo_url: v.optional(v.string()),
+    created_by: v.optional(v.id('users')),
+  }),
+
+  comments: defineTable({
+    user_id: v.id('users'),
+    movie_id: v.id('movies'),
+    content: v.string(),
+    edited: v.optional(v.boolean()),
+    updated_at: v.optional(v.number()),
+  })
+    .index('by_movie', ['movie_id'])
+    .index('by_user', ['user_id']),
 });

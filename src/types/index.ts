@@ -34,6 +34,7 @@ export interface Movie {
   is_published: boolean;
   is_featured: boolean;
   is_trending: boolean;
+  is_new?: boolean | null;
   created_by?: string | null;
   created_at: string;
   updated_at: string;
@@ -45,7 +46,13 @@ export interface Episode {
   season_number: number;
   episode_number: number;
   title: string;
+  title_fr?: string | null;
+  title_rw?: string | null;
+  title_sw?: string | null;
   description?: string | null;
+  description_fr?: string | null;
+  description_rw?: string | null;
+  description_sw?: string | null;
   bunny_video_id?: string | null;
   bunny_library_id?: string | null;
   duration_minutes?: number | null;
@@ -59,19 +66,6 @@ export interface WatchlistItem {
   movie_id: string;
   created_at: string;
   movie?: Movie;
-}
-
-export interface Advertisement {
-  id: string;
-  title: string;
-  type: 'preroll' | 'banner' | 'midroll';
-  media_url?: string | null;
-  click_url?: string | null;
-  image_url?: string | null;
-  duration_seconds: number;
-  is_active: boolean;
-  skip_after_seconds: number;
-  created_at: string;
 }
 
 export type Language = 'en' | 'fr' | 'rw' | 'sw';

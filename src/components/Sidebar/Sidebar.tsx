@@ -1,5 +1,5 @@
-import { NavLink, useNavigate } from 'react-router-dom';
-import { Home, Search, Film, Tv, Bookmark, User, LayoutDashboard, LogOut, LogIn, Globe, X } from 'lucide-react';
+import { NavLink, Link, useNavigate } from 'react-router-dom';
+import { Home, Film, Tv, Bookmark, User, LayoutDashboard, LogOut, LogIn, Globe, X } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { useAppStore } from '../../store/appStore';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -20,7 +20,6 @@ export function Sidebar({ mobile = false, onClose }: { mobile?: boolean; onClose
 
   const navItems = [
     { to: '/', icon: Home, label: t.nav.home, end: true },
-    { to: '/search', icon: Search, label: t.nav.search },
     { to: '/movies', icon: Film, label: t.nav.movies },
     { to: '/series', icon: Tv, label: t.nav.series },
     { to: '/my-list', icon: Bookmark, label: t.nav.myList },
@@ -31,7 +30,7 @@ export function Sidebar({ mobile = false, onClose }: { mobile?: boolean; onClose
 
   return (
     <aside className={`flex flex-col h-full bg-surface-800 border-r border-surface-600 ${mobile ? 'w-64 p-4' : 'w-16 hover:w-56 transition-all duration-300 overflow-hidden group'}`}>
-      <div className={`flex items-center gap-3 mb-8 ${mobile ? '' : 'px-3 py-4'}`}>
+      <Link to="/" className={`flex items-center gap-3 mb-8 hover:opacity-80 transition-opacity ${mobile ? '' : 'px-3 py-4'}`} onClick={onClose}>
         <div className="w-9 h-9 rounded-lg bg-brand-500 flex items-center justify-center flex-shrink-0 shadow-glow">
           <span className="text-white font-bold text-sm">S</span>
         </div>
@@ -39,9 +38,9 @@ export function Sidebar({ mobile = false, onClose }: { mobile?: boolean; onClose
           StreamVault
         </span>
         {mobile && onClose && (
-          <button onClick={onClose} className="ml-auto text-neutral-400 hover:text-white"><X size={20} /></button>
+          <button onClick={(e) => { e.preventDefault(); onClose(); }} className="ml-auto text-neutral-400 hover:text-white"><X size={20} /></button>
         )}
-      </div>
+      </Link>
 
       <nav className="flex-1 flex flex-col gap-1">
         {navItems.map(({ to, icon: Icon, label, end }) => (

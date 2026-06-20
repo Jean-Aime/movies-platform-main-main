@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Film, Tv, Megaphone, Settings, ArrowLeft, Upload, PlusCircle } from 'lucide-react';
+import { LayoutDashboard, Film, Tv, Settings, ArrowLeft, Upload, PlusCircle, Users } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { useTranslation } from '../hooks/useTranslation';
 
@@ -14,7 +14,7 @@ export function AdminLayout() {
     { to: '/admin/movies', icon: Film, label: t.admin.manageMovies },
     { to: '/admin/series', icon: Tv, label: t.admin.manageSeries, end: true },
     { to: '/admin/series/create', icon: PlusCircle, label: 'Create Series' },
-    { to: '/admin/ads', icon: Megaphone, label: t.admin.manageAds },
+    { to: '/admin/interpreters', icon: Users, label: 'Interpreters' },
     { to: '/admin/settings', icon: Settings, label: t.admin.settings },
   ];
 

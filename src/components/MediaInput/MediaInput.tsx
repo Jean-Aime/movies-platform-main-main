@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { useMutation } from 'convex/react';
 import { api } from '@convex/_generated/api';
-import { Upload, Link2, X, Loader2, ImageIcon, Film } from 'lucide-react';
+import { Upload, Link2, X, Loader2, ImageIcon, Film, AlertCircle, CheckCircle } from 'lucide-react';
+import { cleanImageUrl } from '../../utils/imageUtils';
 type MediaType = 'image' | 'video' | 'any';
 
 interface Props {
@@ -36,10 +37,18 @@ export function MediaInput({
   const [uploadedMB, setUploadedMB] = useState(0);
   const [totalMB, setTotalMB] = useState(0);
   const [error, setError] = useState('');
+  const [imageError, setImageError] = useState(false);
+  const [imageLoaded, setImageLoaded] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const uploadStartRef = useRef<number>(0);
   const generateUploadUrl = useMutation(api.files.generateUploadUrl);
   const getUploadUrl = useMutation(api.files.getUploadUrl);
+
+  // Reset image states when value changes
+  useEffect(() => {
+    setImageError(false);
+    setImageLoaded(false);
+  }, [value]);
 
   const handleFile = async (file: File) => {
     if (!file) return;
@@ -135,7 +144,14 @@ export function MediaInput({
           <input
             type="url"
             value={value}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => {
+              const cleaned = cleanImageUrl(e.target.value);
+              onChange(cleaned);
+            }}
+            onBlur={(e) => {
+              const cleaned = cleanImageUrl(e.target.value);
+              if (cleaned !== value) onChange(cleaned);
+            }}
             placeholder={placeholder ?? 'https://...'}
             className="w-full bg-surface-700 border border-surface-500 rounded-lg px-3 py-2 text-white placeholder-neutral-500 focus:outline-none focus:border-brand-500 text-sm pr-8"
           />
@@ -219,19 +235,63 @@ export function MediaInput({
       {preview && value && !uploading && (
         <div className="mt-2">
           {isVideoPreview ? (
-            <video
-              src={value}
-              className="w-full max-h-24 rounded-lg object-cover bg-black"
-              muted
-            />
+            <div className="relative">
+              <video
+                src={value}
+                className="w-full max-h-24 rounded-lg object-cover bg-black"
+                muted
+                onError={() => setImageError(true)}
+                onLoadedData={() => setImageLoaded(true)}
+              />
+              {imageError && (
+                <div className="absolute inset-0 flex items-center justify-center bg-surface-700 rounded-lg">
+                  <div className="text-center">
+                    <AlertCircle size={20} className="text-error-400 mx-auto mb-1" />
+                    <p className="text-xs text-error-400">Video failed to load</p>
+                  </div>
+                </div>
+              )}
+            </div>
           ) : isImagePreview ? (
-            <img
-              src={value}
-              alt=""
-              className="rounded-lg object-cover max-h-32 w-auto"
-              style={{ maxWidth: '100%' }}
-              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-            />
+            <div className="relative inline-block">
+              {!imageLoaded && !imageError && (
+                <div className="flex items-center gap-2 text-neutral-400 text-xs">
+                  <Loader2 size={14} className="animate-spin" />
+                  <span>Loading image...</span>
+                </div>
+              )}
+              <img
+                src={value}
+                alt="Preview"
+                className={`rounded-lg object-cover max-h-32 w-auto transition-opacity ${
+                  imageLoaded ? 'opacity-100' : 'opacity-0'
+                }`}
+                style={{ maxWidth: '100%', display: imageError ? 'none' : 'block' }}
+                onError={() => {
+                  setImageError(true);
+                  setImageLoaded(false);
+                }}
+                onLoad={() => {
+                  setImageLoaded(true);
+                  setImageError(false);
+                }}
+              />
+              {imageError && (
+                <div className="flex items-center gap-2 p-3 bg-error-500/10 border border-error-500/30 rounded-lg">
+                  <AlertCircle size={16} className="text-error-400 flex-shrink-0" />
+                  <div className="text-xs">
+                    <p className="text-error-400 font-medium">Image failed to load</p>
+                    <p className="text-neutral-500 mt-0.5">Check URL or CORS settings</p>
+                  </div>
+                </div>
+              )}
+              {imageLoaded && !imageError && (
+                <div className="flex items-center gap-1.5 mt-1.5 text-success-400 text-xs">
+                  <CheckCircle size={12} />
+                  <span>Image loaded successfully</span>
+                </div>
+              )}
+            </div>
           ) : null}
         </div>
       )}

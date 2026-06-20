@@ -45,7 +45,7 @@ export const getTrending = query({
       .collect();
     return movies
       .filter((m) => m.is_trending)
-      .sort((a, b) => b.views_count - a.views_count)
+      .sort((a, b) => b._creationTime - a._creationTime)
       .slice(0, args.limit ?? 12);
   },
 });
@@ -67,8 +67,9 @@ export const getPopular = query({
     const movies = await ctx.db
       .query('movies')
       .withIndex('by_published', (q) => q.eq('is_published', true))
-      .collect();
-    return movies.sort((a, b) => b.views_count - a.views_count).slice(0, args.limit ?? 12);
+      .order('desc')
+      .take(args.limit ?? 12);
+    return movies;
   },
 });
 
@@ -78,6 +79,7 @@ export const getSeries = query({
     const movies = await ctx.db
       .query('movies')
       .withIndex('by_published', (q) => q.eq('is_published', true))
+      .order('desc')
       .collect();
     return movies.filter((m) => m.type === 'series').slice(0, args.limit ?? 12);
   },
@@ -94,10 +96,25 @@ export const getRelated = query({
     const movies = await ctx.db
       .query('movies')
       .withIndex('by_published', (q) => q.eq('is_published', true))
+      .order('desc')
       .collect();
     return movies
       .filter((m) => m._id !== args.id && m.genre?.includes(args.genre))
       .slice(0, args.limit ?? 8);
+  },
+});
+
+export const getByGenre = query({
+  args: { genre: v.string(), limit: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const movies = await ctx.db
+      .query('movies')
+      .withIndex('by_published', (q) => q.eq('is_published', true))
+      .order('desc')
+      .collect();
+    return movies
+      .filter((m) => m.genre?.includes(args.genre))
+      .slice(0, args.limit ?? 12);
   },
 });
 
@@ -111,7 +128,19 @@ export const search = query({
       .withIndex('by_published', (q2) => q2.eq('is_published', true))
       .collect();
     return movies
-      .filter((m) => m.title.toLowerCase().includes(q) || m.description?.toLowerCase().includes(q))
+      .filter((m) => {
+        const titleMatch = m.title.toLowerCase().includes(q);
+        const descMatch = m.description?.toLowerCase().includes(q);
+        const genreMatch = m.genre?.some(g => g.toLowerCase().includes(q));
+        const yearMatch = m.release_year?.toString().includes(q);
+        const languageMatch = m.language?.toLowerCase().includes(q);
+        return titleMatch || descMatch || genreMatch || yearMatch || languageMatch;
+      })
+      .sort((a, b) => {
+        const aScore = a.title.toLowerCase().startsWith(q) ? 2 : a.title.toLowerCase().includes(q) ? 1 : 0;
+        const bScore = b.title.toLowerCase().startsWith(q) ? 2 : b.title.toLowerCase().includes(q) ? 1 : 0;
+        return bScore - aScore;
+      })
       .slice(0, 20);
   },
 });
@@ -171,6 +200,7 @@ const movieFields = {
   is_published: v.boolean(),
   is_featured: v.boolean(),
   is_trending: v.boolean(),
+  is_new: v.optional(v.boolean()),
 };
 
 export const create = mutation({

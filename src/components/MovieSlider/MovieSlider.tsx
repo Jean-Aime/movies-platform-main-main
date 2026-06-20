@@ -12,8 +12,8 @@ export function MovieSlider({ title, movies, size = 'md' }: MovieSliderProps) {
   };
   if (!movies.length) return null;
   return (
-    <section className="mb-8">
-      <div className="flex items-center justify-between mb-4 px-4 md:px-6">
+    <section className="mb-6">
+      <div className="flex items-center justify-between mb-3 px-4 md:px-6">
         <h2 className="text-white font-semibold text-lg">{title}</h2>
         <div className="flex gap-2">
           <button onClick={() => scroll('left')} className="w-8 h-8 rounded-full bg-surface-600 hover:bg-surface-500 flex items-center justify-center text-neutral-400 hover:text-white transition-all">

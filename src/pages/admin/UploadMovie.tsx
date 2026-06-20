@@ -1,25 +1,44 @@
 import { useState, FormEvent } from 'react';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Upload, Film, Tv, CheckCircle, AlertCircle, Info, FileText, Image, Video, Settings } from 'lucide-react';
-import { useMutation } from 'convex/react';
+import { Upload, Film, Tv, CheckCircle, AlertCircle, Info, FileText, Image, Video, Settings, Users, Plus, Trash2 } from 'lucide-react';
+import { useMutation, useQuery } from 'convex/react';
 import { api } from '@convex/_generated/api';
+import type { Id } from '@convex/_generated/dataModel';
 import { createBunnyVideo, uploadVideoToBunny } from '../../services/bunny';
 import { MediaInput } from '../../components/MediaInput/MediaInput';
 
 const GENRES = ['Action', 'Adventure', 'Comedy', 'Drama', 'Horror', 'Thriller', 'Romance', 'Sci-Fi', 'Animation', 'Documentary', 'Fantasy', 'Crime'];
-type Tab = 'basic' | 'media' | 'bunny' | 'flags';
+type Tab = 'basic' | 'translations' | 'media' | 'video' | 'episodes' | 'settings';
+
+type EpisodeDraft = {
+  id: string; season: number; episode: number;
+  title: string; title_fr: string; title_rw: string; title_sw: string;
+  description: string; description_fr: string; description_rw: string; description_sw: string;
+  thumbnail_url: string; bunny_video_id: string; bunny_library_id: string;
+  duration_minutes: string;
+};
+
+const mkEpisode = (season: number, episode: number): EpisodeDraft => ({
+  id: `${Date.now()}-${Math.random()}`, season, episode,
+  title: '', title_fr: '', title_rw: '', title_sw: '',
+  description: '', description_fr: '', description_rw: '', description_sw: '',
+  thumbnail_url: '', bunny_video_id: '', bunny_library_id: '', duration_minutes: '',
+});
 
 const defaultForm = {
-  title: '', title_fr: '', title_rw: '', title_sw: '', description: '',
+  title: '', title_fr: '', title_rw: '', title_sw: '',
+  description: '', description_fr: '', description_rw: '', description_sw: '',
   type: 'movie' as 'movie' | 'series', poster_url: '', backdrop_url: '', trailer_url: '',
   bunny_video_id: '', bunny_library_id: '', release_year: String(new Date().getFullYear()),
   duration_minutes: '', language: 'en', genre: [] as string[], rating: '',
-  is_published: false, is_featured: false, is_trending: false,
+  interpreter_ids: [] as string[],
+  is_published: true, is_featured: false, is_trending: false, is_new: false,
 };
 
 export function UploadMovie() {
   const [form, setForm] = useState(defaultForm);
+  const [episodes, setEpisodes] = useState<EpisodeDraft[]>([mkEpisode(1, 1)]);
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [status, setStatus] = useState<'idle' | 'uploading' | 'saving' | 'success' | 'error'>('idle');
@@ -27,74 +46,135 @@ export function UploadMovie() {
   const [bunnyApiKey, setBunnyApiKey] = useState('');
   const [activeTab, setActiveTab] = useState<Tab>('basic');
   const createMovie = useMutation(api.movies.create);
+  const createEpisode = useMutation(api.episodes.create);
+  const interpretersRaw = useQuery(api.interpreters.list);
   const navigate = useNavigate();
+
+  const interpreters = interpretersRaw ?? [];
 
   const set = (key: keyof typeof defaultForm, value: unknown) => setForm((f) => ({ ...f, [key]: value }));
   const toggleGenre = (g: string) => set('genre', form.genre.includes(g) ? form.genre.filter((x) => x !== g) : [...form.genre, g]);
+  const toggleInterpreter = (id: string) => set('interpreter_ids', form.interpreter_ids.includes(id) ? form.interpreter_ids.filter((x) => x !== id) : [...form.interpreter_ids, id]);
+
+  const addEpisode = (season: number) => {
+    const sameSeasonEps = episodes.filter(e => e.season === season);
+    const nextEp = sameSeasonEps.length > 0 ? Math.max(...sameSeasonEps.map(e => e.episode)) + 1 : 1;
+    setEpisodes(prev => [...prev, mkEpisode(season, nextEp)]);
+  };
+
+  const addSeason = () => {
+    const maxSeason = episodes.length > 0 ? Math.max(...episodes.map(e => e.season)) : 0;
+    setEpisodes(prev => [...prev, mkEpisode(maxSeason + 1, 1)]);
+  };
+
+  const removeEpisode = (id: string) => setEpisodes(prev => prev.filter(e => e.id !== id));
+
+  const updateEpisode = (id: string, patch: Partial<EpisodeDraft>) =>
+    setEpisodes(prev => prev.map(e => e.id === id ? { ...e, ...patch } : e));
+
+  const seasons = [...new Set(episodes.map(e => e.season))].sort((a, b) => a - b);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!form.title.trim()) { setErrorMsg('Title is required.'); return; }
+    if (!form.title.trim()) { setErrorMsg('Title is required.'); setActiveTab('basic'); return; }
+    if (form.type === 'series' && episodes.filter(ep => ep.title.trim()).length === 0) {
+      setErrorMsg('Please add at least one episode with a title.');
+      setActiveTab('episodes');
+      return;
+    }
     setErrorMsg(''); setStatus('idle');
     let videoId = form.bunny_video_id.trim();
     let libraryId = form.bunny_library_id.trim();
 
-    // Option A: Convex Storage — URL already stored clean, library_id = 'convex'
-    if (libraryId === 'convex') {
-      // Nothing to do — videoId is already the full URL
-    }
-    // Option B: Bunny Stream file upload
-    else if (videoFile && bunnyApiKey && libraryId) {
-      setStatus('uploading');
-      const created = await createBunnyVideo(bunnyApiKey, libraryId, form.title);
-      if (!created) { setStatus('error'); setErrorMsg('Failed to create Bunny video.'); return; }
-      videoId = created.guid;
-      const uploaded = await uploadVideoToBunny(bunnyApiKey, libraryId, videoId, videoFile, setUploadProgress);
-      if (!uploaded) { setStatus('error'); setErrorMsg('Failed to upload video to Bunny.'); return; }
+    if (form.type === 'movie') {
+      if (libraryId === 'convex') {
+      } else if (videoFile && bunnyApiKey && libraryId) {
+        setStatus('uploading');
+        const created = await createBunnyVideo(bunnyApiKey, libraryId, form.title);
+        if (!created) { setStatus('error'); setErrorMsg('Failed to create Bunny video.'); return; }
+        videoId = created.guid;
+        const uploaded = await uploadVideoToBunny(bunnyApiKey, libraryId, videoId, videoFile, setUploadProgress);
+        if (!uploaded) { setStatus('error'); setErrorMsg('Failed to upload video to Bunny.'); return; }
+      }
     }
 
     setStatus('saving');
     try {
-      await createMovie({
+      const contentId = await createMovie({
         title: form.title,
         title_fr: form.title_fr || undefined,
         title_rw: form.title_rw || undefined,
         title_sw: form.title_sw || undefined,
         description: form.description || undefined,
+        description_fr: form.description_fr || undefined,
+        description_rw: form.description_rw || undefined,
+        description_sw: form.description_sw || undefined,
         type: form.type,
         poster_url: form.poster_url || undefined,
         backdrop_url: form.backdrop_url || undefined,
         trailer_url: form.trailer_url || undefined,
-        bunny_video_id: videoId || undefined,
-        bunny_library_id: libraryId || undefined,
+        bunny_video_id: form.type === 'movie' ? (videoId || undefined) : undefined,
+        bunny_library_id: form.type === 'movie' ? (libraryId || undefined) : undefined,
         release_year: form.release_year ? parseInt(form.release_year) : undefined,
-        duration_minutes: form.duration_minutes ? parseInt(form.duration_minutes) : undefined,
+        duration_minutes: form.type === 'movie' && form.duration_minutes ? parseInt(form.duration_minutes) : undefined,
         language: form.language || undefined,
         genre: form.genre.length > 0 ? form.genre : undefined,
         rating: form.rating ? parseFloat(form.rating) : undefined,
+        interpreter_ids: form.interpreter_ids.length > 0 ? form.interpreter_ids.map(id => id as Id<'interpreters'>) : undefined,
         is_published: form.is_published,
         is_featured: form.is_featured,
         is_trending: form.is_trending,
+        is_new: form.is_new,
       });
+
+      if (form.type === 'series') {
+        for (const ep of episodes) {
+          if (!ep.title.trim()) continue;
+          await createEpisode({
+            movie_id: contentId as Id<'movies'>,
+            season_number: ep.season,
+            episode_number: ep.episode,
+            title: ep.title,
+            title_fr: ep.title_fr || undefined,
+            title_rw: ep.title_rw || undefined,
+            title_sw: ep.title_sw || undefined,
+            description: ep.description || undefined,
+            description_fr: ep.description_fr || undefined,
+            description_rw: ep.description_rw || undefined,
+            description_sw: ep.description_sw || undefined,
+            thumbnail_url: ep.thumbnail_url || undefined,
+            bunny_video_id: ep.bunny_video_id || undefined,
+            bunny_library_id: ep.bunny_library_id || undefined,
+            duration_minutes: ep.duration_minutes ? parseInt(ep.duration_minutes) : undefined,
+          });
+        }
+      }
+
       setStatus('success');
-      setTimeout(() => navigate('/admin/movies'), 1500);
+      setTimeout(() => navigate(form.type === 'movie' ? '/admin/movies' : '/admin/series'), 1500);
     } catch (err: unknown) {
       setStatus('error');
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to save movie.');
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to save content.');
     }
   };
 
   const tabs: { key: Tab; label: string; icon: React.ReactNode }[] = [
     { key: 'basic', label: 'Basic Info', icon: <FileText size={13} /> },
+    { key: 'translations', label: 'Translations', icon: <FileText size={13} /> },
     { key: 'media', label: 'Images', icon: <Image size={13} /> },
-    { key: 'bunny', label: 'Video', icon: <Video size={13} /> },
-    { key: 'flags', label: 'Settings', icon: <Settings size={13} /> },
-  ];
+    { key: 'video', label: form.type === 'movie' ? 'Video' : 'N/A', icon: <Video size={13} /> },
+    { key: 'episodes', label: form.type === 'series' ? `Episodes (${episodes.length})` : 'N/A', icon: <Tv size={13} /> },
+    { key: 'settings', label: 'Settings', icon: <Settings size={13} /> },
+  ].filter(t => {
+    if (form.type === 'movie' && t.key === 'episodes') return false;
+    if (form.type === 'series' && t.key === 'video') return false;
+    return true;
+  });
 
   return (
     <div className="p-6 max-w-3xl animate-fade-in">
       <h1 className="text-2xl font-bold text-white mb-2">Upload Content</h1>
-      <p className="text-neutral-500 text-sm mb-6">Fill in the tabs below. At minimum: <span className="text-white">Basic Info</span> is required. Add images in <span className="text-white">Images</span>, upload the video in <span className="text-white">Video</span>.</p>
+      <p className="text-neutral-500 text-sm mb-6">Create movies or series with full multi-language support and episode management.</p>
 
       {status === 'success' && <div className="mb-4 flex items-center gap-3 p-4 bg-success-500/10 border border-success-500/30 rounded-xl text-success-400"><CheckCircle size={18} />Saved! Redirecting...</div>}
       {status === 'error' && <div className="mb-4 flex items-center gap-3 p-4 bg-error-500/10 border border-error-500/30 rounded-xl text-error-400"><AlertCircle size={18} />{errorMsg}</div>}
@@ -140,14 +220,16 @@ export function UploadMovie() {
               <F label="Kichwa (SW)" value={form.title_sw} onChange={(v) => set('title_sw', v)} placeholder="Kichwa" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-neutral-300 mb-1.5">Description</label>
+              <label className="block text-sm font-medium text-neutral-300 mb-2">Description (English)</label>
               <textarea value={form.description} onChange={(e) => set('description', e.target.value)} rows={3}
                 className="w-full bg-surface-700 border border-surface-500 rounded-lg px-4 py-3 text-white placeholder-neutral-500 focus:outline-none focus:border-brand-500 transition-colors text-sm resize-none"
-                placeholder="Movie description..." />
+                placeholder="Brief description..." />
             </div>
             <div className="grid grid-cols-3 gap-4">
               <F label="Year" value={form.release_year} onChange={(v) => set('release_year', v)} type="number" placeholder="2024" />
-              <F label="Duration (min)" value={form.duration_minutes} onChange={(v) => set('duration_minutes', v)} type="number" placeholder="120" />
+              {form.type === 'movie' && (
+                <F label="Duration (min)" value={form.duration_minutes} onChange={(v) => set('duration_minutes', v)} type="number" placeholder="120" />
+              )}
               <div>
                 <label className="block text-sm font-medium text-neutral-300 mb-1.5">Language</label>
                 <select value={form.language} onChange={(e) => set('language', e.target.value)}
@@ -167,6 +249,48 @@ export function UploadMovie() {
                     {g}
                   </button>
                 ))}
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-neutral-300 mb-2 flex items-center gap-2">
+                <Users size={16} />Interpreters / Abasobanuzi
+              </label>
+              {interpreters.length === 0 ? (
+                <p className="text-neutral-500 text-xs">No interpreters available. <a href="/admin/interpreters" className="text-brand-400 underline">Add interpreters first</a>.</p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {interpreters.map((i) => (
+                    <button key={i._id} type="button" onClick={() => toggleInterpreter(i._id)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${form.interpreter_ids.includes(i._id) ? 'bg-brand-500 text-white shadow-glow' : 'bg-surface-600 text-neutral-400 hover:text-white'}`}>
+                      {i.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'translations' && (
+          <div className="space-y-4 bg-surface-800 rounded-xl p-6 border border-surface-600">
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="block text-sm font-medium text-neutral-300 mb-1.5">Description (FR)</label>
+                <textarea value={form.description_fr} onChange={(e) => set('description_fr', e.target.value)} rows={3}
+                  className="w-full bg-surface-700 border border-surface-500 rounded-lg px-4 py-3 text-white placeholder-neutral-500 focus:outline-none focus:border-brand-500 text-sm resize-none"
+                  placeholder="Description en français..." />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-neutral-300 mb-1.5">Description (RW)</label>
+                <textarea value={form.description_rw} onChange={(e) => set('description_rw', e.target.value)} rows={3}
+                  className="w-full bg-surface-700 border border-surface-500 rounded-lg px-4 py-3 text-white placeholder-neutral-500 focus:outline-none focus:border-brand-500 text-sm resize-none"
+                  placeholder="Ibisobanuro mu Kinyarwanda..." />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-neutral-300 mb-1.5">Description (SW)</label>
+                <textarea value={form.description_sw} onChange={(e) => set('description_sw', e.target.value)} rows={3}
+                  className="w-full bg-surface-700 border border-surface-500 rounded-lg px-4 py-3 text-white placeholder-neutral-500 focus:outline-none focus:border-brand-500 text-sm resize-none"
+                  placeholder="Maelezo kwa Kiswahili..." />
               </div>
             </div>
           </div>
@@ -200,7 +324,7 @@ export function UploadMovie() {
           </div>
         )}
 
-        {activeTab === 'bunny' && (
+        {activeTab === 'video' && form.type === 'movie' && (
           <div className="space-y-4 bg-surface-800 rounded-xl p-6 border border-surface-600">
 
             {/* Option A: Direct upload to Convex Storage */}
@@ -264,12 +388,111 @@ export function UploadMovie() {
           </div>
         )}
 
-        {activeTab === 'flags' && (
+        {activeTab === 'episodes' && form.type === 'series' && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <p className="text-neutral-400 text-sm">{episodes.length} episode{episodes.length !== 1 ? 's' : ''} across {seasons.length} season{seasons.length !== 1 ? 's' : ''}</p>
+              <button type="button" onClick={addSeason}
+                className="flex items-center gap-1.5 px-3 py-2 bg-surface-700 hover:bg-surface-600 border border-surface-500 text-neutral-300 hover:text-white text-xs font-medium rounded-lg transition-all">
+                <Plus size={12} />Add Season {seasons.length > 0 ? Math.max(...seasons) + 1 : 1}
+              </button>
+            </div>
+
+            {seasons.map(season => {
+              const seasonEps = episodes.filter(e => e.season === season).sort((a, b) => a.episode - b.episode);
+              return (
+                <div key={season} className="bg-surface-800 rounded-xl border border-surface-600 overflow-hidden">
+                  <div className="flex items-center justify-between px-4 py-3 bg-surface-700/50 border-b border-surface-600">
+                    <h3 className="text-white font-semibold text-sm flex items-center gap-2">
+                      <span className="w-6 h-6 rounded bg-brand-500/20 text-brand-400 text-xs flex items-center justify-center font-bold">{season}</span>
+                      Season {season}
+                      <span className="text-neutral-500 text-xs font-normal">{seasonEps.length} episode{seasonEps.length !== 1 ? 's' : ''}</span>
+                    </h3>
+                    <button type="button" onClick={() => addEpisode(season)}
+                      className="flex items-center gap-1 px-2.5 py-1.5 bg-brand-500/15 hover:bg-brand-500/25 border border-brand-500/30 text-brand-400 text-xs font-medium rounded-lg transition-all">
+                      <Plus size={11} />Episode
+                    </button>
+                  </div>
+
+                  <div className="divide-y divide-surface-600/50">
+                    {seasonEps.map((ep) => (
+                      <div key={ep.id} className="p-4">
+                        <div className="flex items-center justify-between mb-3">
+                          <span className="text-brand-400 text-xs font-bold">S{ep.season} E{ep.episode}</span>
+                          <button type="button" onClick={() => removeEpisode(ep.id)} disabled={episodes.length === 1}
+                            className="w-6 h-6 rounded flex items-center justify-center text-neutral-500 hover:text-error-400 disabled:opacity-30 transition-colors">
+                            <Trash2 size={12} />
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                          <div className="grid grid-cols-2 gap-2">
+                            <F label="Season #" value={String(ep.season)} onChange={(v) => updateEpisode(ep.id, { season: parseInt(v) || 1 })} type="number" />
+                            <F label="Episode #" value={String(ep.episode)} onChange={(v) => updateEpisode(ep.id, { episode: parseInt(v) || 1 })} type="number" />
+                          </div>
+                          <F label="Duration (min)" value={ep.duration_minutes} onChange={(v) => updateEpisode(ep.id, { duration_minutes: v })} type="number" placeholder="45" />
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                          <F label="Episode Title (EN) *" value={ep.title} onChange={(v) => updateEpisode(ep.id, { title: v })} placeholder={`S${ep.season}E${ep.episode} title`} />
+                          <F label="Description (EN)" value={ep.description} onChange={(v) => updateEpisode(ep.id, { description: v })} placeholder="Brief description..." />
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+                          <F label="Titre (FR)" value={ep.title_fr} onChange={(v) => updateEpisode(ep.id, { title_fr: v })} placeholder="Titre" />
+                          <F label="Umutwe (RW)" value={ep.title_rw} onChange={(v) => updateEpisode(ep.id, { title_rw: v })} placeholder="Umutwe" />
+                          <F label="Kichwa (SW)" value={ep.title_sw} onChange={(v) => updateEpisode(ep.id, { title_sw: v })} placeholder="Kichwa" />
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+                          <div>
+                            <label className="block text-sm font-medium text-neutral-300 mb-1.5">Description (FR)</label>
+                            <textarea value={ep.description_fr} onChange={(e) => updateEpisode(ep.id, { description_fr: e.target.value })} rows={2}
+                              className="w-full bg-surface-700 border border-surface-500 rounded-lg px-3 py-2 text-white placeholder-neutral-500 focus:outline-none focus:border-brand-500 text-sm resize-none"
+                              placeholder="Description..." />
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-neutral-300 mb-1.5">Description (RW)</label>
+                            <textarea value={ep.description_rw} onChange={(e) => updateEpisode(ep.id, { description_rw: e.target.value })} rows={2}
+                              className="w-full bg-surface-700 border border-surface-500 rounded-lg px-3 py-2 text-white placeholder-neutral-500 focus:outline-none focus:border-brand-500 text-sm resize-none"
+                              placeholder="Ibisobanuro..." />
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-neutral-300 mb-1.5">Description (SW)</label>
+                            <textarea value={ep.description_sw} onChange={(e) => updateEpisode(ep.id, { description_sw: e.target.value })} rows={2}
+                              className="w-full bg-surface-700 border border-surface-500 rounded-lg px-3 py-2 text-white placeholder-neutral-500 focus:outline-none focus:border-brand-500 text-sm resize-none"
+                              placeholder="Maelezo..." />
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <MediaInput
+                            label="Thumbnail"
+                            value={ep.thumbnail_url}
+                            onChange={(v) => updateEpisode(ep.id, { thumbnail_url: v })}
+                            accept="image" placeholder="https://..." preview
+                          />
+                          <MediaInput
+                            label="Video File (MP4/WebM)"
+                            value={ep.bunny_library_id === 'convex' ? ep.bunny_video_id : ''}
+                            onChange={(url) => updateEpisode(ep.id, url
+                              ? { bunny_video_id: url, bunny_library_id: 'convex' }
+                              : { bunny_video_id: '', bunny_library_id: '' }
+                            )}
+                            accept="video" placeholder="https://..."
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {activeTab === 'settings' && (
           <div className="space-y-4 bg-surface-800 rounded-xl p-6 border border-surface-600">
             {[
               { key: 'is_published' as const, label: 'Published', desc: 'Make visible to users' },
               { key: 'is_featured' as const, label: 'Featured', desc: 'Show on hero banner' },
               { key: 'is_trending' as const, label: 'Trending', desc: 'Show in trending section' },
+              { key: 'is_new' as const, label: 'New Release', desc: 'Mark as new content' },
             ].map(({ key, label, desc }) => (
               <div key={key} className="flex items-center justify-between p-4 bg-surface-700 rounded-xl">
                 <div><p className="text-white text-sm font-medium">{label}</p><p className="text-neutral-500 text-xs">{desc}</p></div>

@@ -10,7 +10,7 @@ import { useConvexAuth } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import { getBunnyHLSUrl, getBunnyStreamUrl } from '../services/bunny';
-import type { Movie, Episode, Advertisement } from '../types';
+import type { Movie, Episode } from '../types';
 import { useWatchHistory } from '../hooks/useWatchlist';
 
 /* ─── helpers ─────────────────────────────────────────────────────── */
@@ -59,11 +59,6 @@ export function Watch() {
   const [seekPreview, setSeekPreview] = useState<number | null>(null);
   const [seekPreviewX, setSeekPreviewX] = useState(0);
 
-  /* ── ad state ─────────────────────────────────────────────────────── */
-  const [adPlaying, setAdPlaying] = useState(false);
-  const [adTimer, setAdTimer] = useState(0);
-  const [adSkippable, setAdSkippable] = useState(false);
-
   /* ── refs ─────────────────────────────────────────────────────────── */
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -78,12 +73,10 @@ export function Watch() {
   const movieRaw = useQuery(api.movies.getById, id ? { id: id as Id<'movies'> } : 'skip');
   const episodeRaw = useQuery(api.episodes.getById, epId ? { id: epId as Id<'episodes'> } : 'skip');
   const allEpsRaw = useQuery(api.episodes.getByMovie, id ? { movie_id: id as Id<'movies'> } : 'skip');
-  const prerollAdRaw = useQuery(api.advertisements.getActivePreroll);
 
   const movie = movieRaw ? toMovie(movieRaw) : null;
   const episode = episodeRaw ? toEpisode(episodeRaw) : null;
   const allEps = (allEpsRaw ?? []).map(toEpisode);
-  const prerollAd = prerollAdRaw as Advertisement | null | undefined;
   const loading = movieRaw === undefined;
 
   /* ── source resolution ────────────────────────────────────────────── */
@@ -109,20 +102,9 @@ export function Watch() {
     setShowSettings(false);
   }, [sourceKey]);
 
-  /* ── ad logic ─────────────────────────────────────────────────────── */
-  useEffect(() => {
-    if (prerollAd) { setAdPlaying(true); setAdTimer(prerollAd.skip_after_seconds ?? 5); }
-  }, [prerollAd?._id]);
-
-  useEffect(() => {
-    if (!adPlaying || adTimer <= 0) return;
-    const i = setInterval(() => setAdTimer(v => { if (v <= 1) { setAdSkippable(true); clearInterval(i); return 0; } return v - 1; }), 1000);
-    return () => clearInterval(i);
-  }, [adPlaying]);
-
   /* ── video setup ──────────────────────────────────────────────────── */
   useEffect(() => {
-    if (adPlaying || loading || useIframe) return;
+    if (loading || useIframe) return;
     const src = getSource();
     if (!src) return;
     const video = videoRef.current;
@@ -165,7 +147,7 @@ export function Watch() {
       setUseIframe(true);
     }
     return () => { hlsRef.current?.destroy(); hlsRef.current = null; };
-  }, [sourceKey, adPlaying, loading, useIframe, savedProgress]);
+  }, [sourceKey, loading, useIframe, savedProgress]);
 
   /* ── apply speed ──────────────────────────────────────────────────── */
   useEffect(() => {
@@ -175,13 +157,13 @@ export function Watch() {
 
   /* ── auto-save progress ───────────────────────────────────────────── */
   useEffect(() => {
-    if (!isAuthenticated || adPlaying) return;
+    if (!isAuthenticated) return;
     const i = setInterval(() => {
       const v = videoRef.current;
       if (v && v.currentTime > 0) saveProgress(Math.floor(v.currentTime));
     }, 10000);
     return () => clearInterval(i);
-  }, [isAuthenticated, adPlaying, saveProgress]);
+  }, [isAuthenticated, saveProgress]);
 
   /* ── fullscreen listener ──────────────────────────────────────────── */
   useEffect(() => {
@@ -315,27 +297,8 @@ export function Watch() {
           onMouseLeave={() => playing && setShowControls(false)}
           onClick={() => { showCtrl(); setShowSettings(false); }}
         >
-          {/* ── Pre-roll ad ─────────────────────────────────────────── */}
-          {adPlaying && prerollAd && (
-            <div className="absolute inset-0 z-40 bg-black flex items-center justify-center">
-              {prerollAd.media_url
-                ? <video src={prerollAd.media_url} className="w-full h-full object-contain" autoPlay onEnded={() => setAdPlaying(false)} />
-                : prerollAd.image_url
-                  ? <img src={prerollAd.image_url} alt="" className="w-full h-full object-contain" />
-                  : <div className="text-center"><p className="text-white text-xl font-semibold">{prerollAd.title}</p></div>
-              }
-              <div className="absolute top-4 left-4 px-3 py-1 bg-black/70 backdrop-blur-sm rounded text-brand-400 text-xs font-bold uppercase tracking-widest">Ad</div>
-              <div className="absolute bottom-6 right-6">
-                {adSkippable
-                  ? <button onClick={() => setAdPlaying(false)} className="flex items-center gap-2 px-5 py-2.5 bg-white text-black text-sm font-bold rounded-lg shadow-xl hover:bg-neutral-200 transition-all"><SkipForward size={14} />Skip Ad</button>
-                  : <div className="px-4 py-2 bg-black/70 backdrop-blur-sm text-white text-sm rounded-lg">Skip in {adTimer}s</div>
-                }
-              </div>
-            </div>
-          )}
-
           {/* ── No video ────────────────────────────────────────────── */}
-          {!adPlaying && !hasVideo && (
+          {!hasVideo && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-surface-900 px-8 text-center">
               <div className="w-20 h-20 rounded-2xl bg-surface-700 border border-surface-500 flex items-center justify-center">
                 <Play size={34} className="text-neutral-500 ml-1" />
@@ -354,7 +317,7 @@ export function Watch() {
           )}
 
           {/* ── Video error ──────────────────────────────────────────── */}
-          {!adPlaying && hasVideo && videoError && (
+          {hasVideo && videoError && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/90 z-20 px-8 text-center">
               <div className="w-16 h-16 rounded-full bg-error-500/20 border border-error-500/40 flex items-center justify-center">
                 <X size={24} className="text-error-400" />
@@ -371,13 +334,13 @@ export function Watch() {
           )}
 
           {/* ── Bunny iframe ─────────────────────────────────────────── */}
-          {!adPlaying && hasVideo && useIframe && !videoError && iframeUrl && (
+          {hasVideo && useIframe && !videoError && iframeUrl && (
             <iframe src={iframeUrl} className="absolute inset-0 w-full h-full border-none"
               allow="autoplay; fullscreen; picture-in-picture" allowFullScreen title={movie.title} />
           )}
 
           {/* ── Native player ───────────────────────────────────────── */}
-          {!adPlaying && hasVideo && !useIframe && !videoError && (
+          {hasVideo && !useIframe && !videoError && (
             <>
               <video
                 ref={videoRef}
@@ -578,6 +541,14 @@ export function Watch() {
           )}
         </div>
       </div>
+
+      {/* ── Comments Section ────────────────────────────────────────── */}
+      <div className="px-4 md:px-8 py-8 bg-surface-900">
+        <div className="max-w-5xl mx-auto">
+          <CommentsSection movieId={movie.id as Id<'movies'>} />
+        </div>
+      </div>
     </div>
   );
 }
+import { CommentsSection } from '../components/Comments/CommentsSection';

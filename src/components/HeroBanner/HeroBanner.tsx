@@ -19,7 +19,7 @@ export function HeroBanner({ movie }: { movie: Movie }) {
   const backdropUrl = !imgError && (movie.backdrop_url || movie.poster_url);
 
   return (
-    <div className="relative w-full" style={{ height: 'min(520px, 65vw)', minHeight: '320px' }}>
+    <div className="relative w-full z-0" style={{ height: 'min(520px, 65vw)', minHeight: '320px' }}>
       {backdropUrl ? (
         <img src={backdropUrl} alt={title} className="absolute inset-0 w-full h-full object-cover" onError={() => setImgError(true)} />
       ) : (
@@ -28,7 +28,7 @@ export function HeroBanner({ movie }: { movie: Movie }) {
       <div className="absolute inset-0 bg-hero-gradient" />
       <div className="absolute inset-0 bg-hero-gradient-bottom" />
 
-      <div className="absolute inset-0 flex flex-col justify-end pb-8 px-6 md:px-10 max-w-2xl">
+      <div className="absolute inset-0 flex flex-col justify-end pb-8 px-6 md:px-10 max-w-2xl z-10">
         {movie.genre && movie.genre.length > 0 && (
           <div className="flex gap-2 mb-3">
             {movie.genre.slice(0, 3).map((g) => (

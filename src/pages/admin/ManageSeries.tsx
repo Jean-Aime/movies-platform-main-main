@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Tv, Trash2, Plus, Search, Pencil, X, Save, ChevronDown, ChevronRight, Eye, EyeOff, Star, FileText, Image, Video, Settings } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Tv, Trash2, Plus, Search, Pencil, X, Save, ChevronDown, ChevronRight, Eye, EyeOff, Star, FileText, Image, Video, Settings, CheckCircle, AlertCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '@convex/_generated/api';
@@ -50,40 +50,47 @@ function Toggle({ label, desc, value, onChange }: { label: string; desc: string;
 /* ── Series edit form types ─────────────────────────────────── */
 type SeriesForm = {
   title: string; title_fr: string; title_rw: string; title_sw: string;
-  description: string;
+  description: string; description_fr: string; description_rw: string; description_sw: string;
   poster_url: string; backdrop_url: string; trailer_url: string;
   release_year: string; language: string; genre: string[]; rating: string;
-  is_published: boolean; is_featured: boolean; is_trending: boolean;
+  is_published: boolean; is_featured: boolean; is_trending: boolean; is_new: boolean;
 };
 
 function seriesToForm(s: Movie): SeriesForm {
   return {
     title: s.title, title_fr: s.title_fr ?? '', title_rw: s.title_rw ?? '', title_sw: s.title_sw ?? '',
-    description: s.description ?? '',
+    description: s.description ?? '', description_fr: s.description_fr ?? '', 
+    description_rw: s.description_rw ?? '', description_sw: s.description_sw ?? '',
     poster_url: s.poster_url ?? '', backdrop_url: s.backdrop_url ?? '', trailer_url: s.trailer_url ?? '',
     release_year: s.release_year ? String(s.release_year) : '',
     language: s.language ?? 'en', genre: s.genre ?? [], rating: s.rating ? String(s.rating) : '',
     is_published: s.is_published, is_featured: s.is_featured, is_trending: s.is_trending,
+    is_new: s.is_new ?? false,
   };
 }
 
 /* ── Episode form type ──────────────────────────────────────── */
 type EpForm = {
   season_number: string; episode_number: string;
-  title: string; description: string;
+  title: string; title_fr: string; title_rw: string; title_sw: string;
+  description: string; description_fr: string; description_rw: string; description_sw: string;
   bunny_video_id: string; bunny_library_id: string;
   duration_minutes: string; thumbnail_url: string;
 };
 
 const defaultEpForm: EpForm = {
-  season_number: '1', episode_number: '1', title: '', description: '',
+  season_number: '1', episode_number: '1', 
+  title: '', title_fr: '', title_rw: '', title_sw: '',
+  description: '', description_fr: '', description_rw: '', description_sw: '',
   bunny_video_id: '', bunny_library_id: '', duration_minutes: '', thumbnail_url: '',
 };
 
 function epToForm(ep: Episode): EpForm {
   return {
     season_number: String(ep.season_number), episode_number: String(ep.episode_number),
-    title: ep.title, description: ep.description ?? '',
+    title: ep.title, title_fr: ep.title_fr ?? '', title_rw: ep.title_rw ?? '', title_sw: ep.title_sw ?? '',
+    description: ep.description ?? '', description_fr: ep.description_fr ?? '',
+    description_rw: ep.description_rw ?? '', description_sw: ep.description_sw ?? '',
     bunny_video_id: ep.bunny_library_id === 'convex' ? ep.bunny_video_id ?? '' : ep.bunny_video_id ?? '',
     bunny_library_id: ep.bunny_library_id ?? '',
     duration_minutes: ep.duration_minutes ? String(ep.duration_minutes) : '',
@@ -102,18 +109,24 @@ export function ManageSeries() {
   /* series edit */
   const [editingSeries, setEditingSeries] = useState<Movie | null>(null);
   const [seriesForm, setSeriesForm] = useState<SeriesForm | null>(null);
-  const [seriesTab, setSeriesTab] = useState<'basic' | 'media' | 'flags'>('basic');
+  const [seriesTab, setSeriesTab] = useState<'basic' | 'translations' | 'media' | 'flags'>('basic');
   const [seriesSaving, setSeriesSaving] = useState(false);
 
   /* episode edit */
   const [editingEp, setEditingEp] = useState<Episode | null>(null);
   const [epForm, setEpForm] = useState<EpForm | null>(null);
   const [epSaving, setEpSaving] = useState(false);
+  const [epTab, setEpTab] = useState<'basic' | 'translations' | 'media'>('basic');
 
   /* add episode */
   const [addingEpTo, setAddingEpTo] = useState<string | null>(null);
   const [newEpForm, setNewEpForm] = useState<EpForm>(defaultEpForm);
   const [addEpSaving, setAddEpSaving] = useState(false);
+
+  /* notifications & validation */
+  type Notification = { type: 'success' | 'error'; message: string } | null;
+  const [notification, setNotification] = useState<Notification>(null);
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
 
   /* queries */
   const moviesRaw = useQuery(api.movies.adminList);
@@ -143,8 +156,25 @@ export function ManageSeries() {
     setSF('genre', seriesForm.genre.includes(g) ? seriesForm.genre.filter((x) => x !== g) : [...seriesForm.genre, g]);
   };
 
+  const validateSeriesForm = (): boolean => {
+    const errors: Record<string, string> = {};
+    if (!seriesForm?.title.trim()) errors.title = 'Title is required';
+    if (seriesForm?.rating && (parseFloat(seriesForm.rating) < 0 || parseFloat(seriesForm.rating) > 10)) {
+      errors.rating = 'Rating must be between 0 and 10';
+    }
+    if (seriesForm?.release_year && parseInt(seriesForm.release_year) < 1800) {
+      errors.release_year = 'Invalid year';
+    }
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handleSeriesSave = async () => {
-    if (!editingSeries || !seriesForm || !seriesForm.title.trim()) return;
+    if (!editingSeries || !seriesForm) return;
+    if (!validateSeriesForm()) {
+      setNotification({ type: 'error', message: 'Please fix validation errors' });
+      return;
+    }
     setSeriesSaving(true);
     try {
       await updateSeriesMutation({
@@ -154,6 +184,9 @@ export function ManageSeries() {
         title_rw: seriesForm.title_rw || undefined,
         title_sw: seriesForm.title_sw || undefined,
         description: seriesForm.description || undefined,
+        description_fr: seriesForm.description_fr || undefined,
+        description_rw: seriesForm.description_rw || undefined,
+        description_sw: seriesForm.description_sw || undefined,
         type: 'series',
         poster_url: seriesForm.poster_url || undefined,
         backdrop_url: seriesForm.backdrop_url || undefined,
@@ -165,17 +198,34 @@ export function ManageSeries() {
         is_published: seriesForm.is_published,
         is_featured: seriesForm.is_featured,
         is_trending: seriesForm.is_trending,
+        is_new: seriesForm.is_new,
       });
+      setNotification({ type: 'success', message: `"${seriesForm.title}" updated successfully!` });
       closeSeriesEdit();
+    } catch (error) {
+      setNotification({ type: 'error', message: error instanceof Error ? error.message : 'Failed to update series' });
     } finally { setSeriesSaving(false); }
   };
 
   /* ── episode handlers ─────────────────────────────────────── */
-  const openEpEdit = (ep: Episode) => { setEditingEp(ep); setEpForm(epToForm(ep)); };
-  const closeEpEdit = () => { setEditingEp(null); setEpForm(null); };
+  const openEpEdit = (ep: Episode) => { setEditingEp(ep); setEpForm(epToForm(ep)); setEpTab('basic'); };
+  const closeEpEdit = () => { setEditingEp(null); setEpForm(null); setValidationErrors({}); };
+
+  const validateEpForm = (): boolean => {
+    const errors: Record<string, string> = {};
+    if (!epForm?.title.trim()) errors.title = 'Episode title is required';
+    if (epForm?.season_number && parseInt(epForm.season_number) < 1) errors.season_number = 'Season must be >= 1';
+    if (epForm?.episode_number && parseInt(epForm.episode_number) < 1) errors.episode_number = 'Episode must be >= 1';
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
 
   const handleEpSave = async () => {
     if (!editingEp || !epForm) return;
+    if (!validateEpForm()) {
+      setNotification({ type: 'error', message: 'Please fix validation errors' });
+      return;
+    }
     setEpSaving(true);
     try {
       await updateEpMutation({
@@ -183,18 +233,39 @@ export function ManageSeries() {
         season_number: epForm.season_number ? parseInt(epForm.season_number) : undefined,
         episode_number: epForm.episode_number ? parseInt(epForm.episode_number) : undefined,
         title: epForm.title || undefined,
+        title_fr: epForm.title_fr || undefined,
+        title_rw: epForm.title_rw || undefined,
+        title_sw: epForm.title_sw || undefined,
         description: epForm.description || undefined,
+        description_fr: epForm.description_fr || undefined,
+        description_rw: epForm.description_rw || undefined,
+        description_sw: epForm.description_sw || undefined,
         bunny_video_id: epForm.bunny_video_id || undefined,
         bunny_library_id: epForm.bunny_library_id || undefined,
         duration_minutes: epForm.duration_minutes ? parseInt(epForm.duration_minutes) : undefined,
         thumbnail_url: epForm.thumbnail_url || undefined,
       });
+      setNotification({ type: 'success', message: 'Episode updated successfully!' });
       closeEpEdit();
+    } catch (error) {
+      setNotification({ type: 'error', message: error instanceof Error ? error.message : 'Failed to update episode' });
     } finally { setEpSaving(false); }
   };
 
+  const validateNewEpForm = (): boolean => {
+    const errors: Record<string, string> = {};
+    if (!newEpForm.title.trim()) errors.new_ep_title = 'Episode title is required';
+    if (parseInt(newEpForm.season_number) < 1) errors.new_season = 'Season must be >= 1';
+    if (parseInt(newEpForm.episode_number) < 1) errors.new_episode = 'Episode must be >= 1';
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handleAddEp = async (seriesId: string) => {
-    if (!newEpForm.title.trim()) return;
+    if (!validateNewEpForm()) {
+      setNotification({ type: 'error', message: 'Please fill required fields' });
+      return;
+    }
     setAddEpSaving(true);
     try {
       await createEpMutation({
@@ -202,24 +273,56 @@ export function ManageSeries() {
         season_number: parseInt(newEpForm.season_number) || 1,
         episode_number: parseInt(newEpForm.episode_number) || 1,
         title: newEpForm.title,
+        title_fr: newEpForm.title_fr || undefined,
+        title_rw: newEpForm.title_rw || undefined,
+        title_sw: newEpForm.title_sw || undefined,
         description: newEpForm.description || undefined,
+        description_fr: newEpForm.description_fr || undefined,
+        description_rw: newEpForm.description_rw || undefined,
+        description_sw: newEpForm.description_sw || undefined,
         bunny_video_id: newEpForm.bunny_video_id || undefined,
         bunny_library_id: newEpForm.bunny_library_id || undefined,
         duration_minutes: newEpForm.duration_minutes ? parseInt(newEpForm.duration_minutes) : undefined,
         thumbnail_url: newEpForm.thumbnail_url || undefined,
       });
+      setNotification({ type: 'success', message: 'Episode created successfully!' });
       setAddingEpTo(null);
       setNewEpForm(defaultEpForm);
+      setValidationErrors({});
+    } catch (error) {
+      setNotification({ type: 'error', message: error instanceof Error ? error.message : 'Failed to create episode' });
     } finally { setAddEpSaving(false); }
   };
+
+  useEffect(() => {
+    if (notification) {
+      const timer = setTimeout(() => setNotification(null), 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [notification]);
 
   return (
     <div className="p-6 animate-fade-in">
 
+      {/* Notification */}
+      {notification && (
+        <div className={`fixed top-4 right-4 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl border animate-fade-in ${
+          notification.type === 'success' 
+            ? 'bg-success-500/10 border-success-500/30 text-success-400'
+            : 'bg-error-500/10 border-error-500/30 text-error-400'
+        }`}>
+          {notification.type === 'success' ? <CheckCircle size={18} /> : <AlertCircle size={18} />}
+          <span className="text-sm font-medium">{notification.message}</span>
+          <button onClick={() => setNotification(null)} className="ml-2 hover:opacity-70">
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-white">Manage Series</h1>
-        <Link to="/admin/series/create" className="flex items-center gap-2 px-4 py-2.5 bg-brand-500 hover:bg-brand-400 text-white font-semibold rounded-lg shadow-glow text-sm transition-all">
+        <Link to="/admin/upload" className="flex items-center gap-2 px-4 py-2.5 bg-brand-500 hover:bg-brand-400 text-white font-semibold rounded-lg shadow-glow text-sm transition-all">
           <Plus size={16} />Add Series
         </Link>
       </div>
@@ -242,7 +345,7 @@ export function ManageSeries() {
         ) : filtered.length === 0 ? (
           <div className="text-center text-neutral-500 py-16 bg-surface-800 rounded-xl border border-surface-600">
             <Tv size={40} className="mx-auto mb-3 opacity-30" />
-            <p>No series found. <Link to="/admin/series/create" className="text-brand-400 hover:underline">Add one →</Link></p>
+            <p>No series found. <Link to="/admin/upload" className="text-brand-400 hover:underline">Add one →</Link></p>
           </div>
         ) : filtered.map((s) => {
           const eps = getEps(s.id);
@@ -319,8 +422,13 @@ export function ManageSeries() {
                         </div>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-                        <Field label="Title *" value={newEpForm.title} onChange={(v) => setNewEpForm((f) => ({ ...f, title: v }))} placeholder="Episode title" />
-                        <Field label="Description" value={newEpForm.description} onChange={(v) => setNewEpForm((f) => ({ ...f, description: v }))} placeholder="Short description..." />
+                        <Field label="Title (EN) *" value={newEpForm.title} onChange={(v) => setNewEpForm((f) => ({ ...f, title: v }))} placeholder="Episode title" />
+                        <Field label="Description (EN)" value={newEpForm.description} onChange={(v) => setNewEpForm((f) => ({ ...f, description: v }))} placeholder="Short description..." />
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+                        <Field label="Titre (FR)" value={newEpForm.title_fr} onChange={(v) => setNewEpForm((f) => ({ ...f, title_fr: v }))} placeholder="Titre" />
+                        <Field label="Umutwe (RW)" value={newEpForm.title_rw} onChange={(v) => setNewEpForm((f) => ({ ...f, title_rw: v }))} placeholder="Umutwe" />
+                        <Field label="Kichwa (SW)" value={newEpForm.title_sw} onChange={(v) => setNewEpForm((f) => ({ ...f, title_sw: v }))} placeholder="Kichwa" />
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                         <MediaInput label="Thumbnail" value={newEpForm.thumbnail_url} onChange={(v) => setNewEpForm((f) => ({ ...f, thumbnail_url: v }))} accept="image" placeholder="https://..." preview />
@@ -334,10 +442,10 @@ export function ManageSeries() {
                       </div>
                       <div className="flex gap-2">
                         <button onClick={() => handleAddEp(s.id)} disabled={addEpSaving || !newEpForm.title.trim()}
-                          className="flex items-center gap-1.5 px-4 py-2 bg-brand-500 hover:bg-brand-400 disabled:bg-brand-700 text-white text-xs font-semibold rounded-lg transition-all">
+                          className="flex items-center gap-1.5 px-4 py-2 bg-brand-500 hover:bg-brand-400 disabled:bg-brand-700 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-lg transition-all">
                           <Save size={12} />{addEpSaving ? 'Saving...' : 'Save Episode'}
                         </button>
-                        <button onClick={() => { setAddingEpTo(null); setNewEpForm(defaultEpForm); }}
+                        <button onClick={() => { setAddingEpTo(null); setNewEpForm(defaultEpForm); setValidationErrors({}); }}
                           className="px-3 py-2 bg-surface-700 hover:bg-surface-600 text-neutral-400 text-xs rounded-lg transition-all">Cancel</button>
                       </div>
                     </div>
@@ -404,14 +512,15 @@ export function ManageSeries() {
             </div>
 
             {/* Tab bar */}
-            <div className="flex gap-1 px-6 pt-4 pb-0 flex-shrink-0">
+            <div className="flex gap-1 px-6 pt-4 pb-0 flex-shrink-0 overflow-x-auto">
               {([
                 { key: 'basic' as const, icon: <FileText size={12} />, label: 'Basic Info' },
+                { key: 'translations' as const, icon: <FileText size={12} />, label: 'Translations' },
                 { key: 'media' as const, icon: <Image size={12} />, label: 'Images' },
                 { key: 'flags' as const, icon: <Settings size={12} />, label: 'Settings' },
               ]).map(({ key, icon, label }) => (
                 <button key={key} onClick={() => setSeriesTab(key)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${seriesTab === key ? 'bg-brand-500 text-white' : 'text-neutral-400 hover:text-white hover:bg-surface-700'}`}>
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${seriesTab === key ? 'bg-brand-500 text-white' : 'text-neutral-400 hover:text-white hover:bg-surface-700'}`}>
                   {icon}{label}
                 </button>
               ))}
@@ -423,12 +532,7 @@ export function ManageSeries() {
               {seriesTab === 'basic' && (
                 <>
                   <Field label="Title (EN) *" value={seriesForm.title} onChange={(v) => setSF('title', v)} placeholder="Series title" />
-                  <div className="grid grid-cols-3 gap-3">
-                    <Field label="Titre (FR)" value={seriesForm.title_fr} onChange={(v) => setSF('title_fr', v)} placeholder="Titre" />
-                    <Field label="Umutwe (RW)" value={seriesForm.title_rw} onChange={(v) => setSF('title_rw', v)} placeholder="Umutwe" />
-                    <Field label="Kichwa (SW)" value={seriesForm.title_sw} onChange={(v) => setSF('title_sw', v)} placeholder="Kichwa" />
-                  </div>
-                  <Field label="Description" value={seriesForm.description} onChange={(v) => setSF('description', v)} placeholder="Series description..." rows={3} />
+                  <Field label="Description (EN)" value={seriesForm.description} onChange={(v) => setSF('description', v)} placeholder="Series description..." rows={3} />
                   <div className="grid grid-cols-3 gap-3">
                     <Field label="Year" value={seriesForm.release_year} onChange={(v) => setSF('release_year', v)} type="number" placeholder="2024" />
                     <Field label="Rating (0–10)" value={seriesForm.rating} onChange={(v) => setSF('rating', v)} type="number" placeholder="8.5" />
@@ -457,6 +561,22 @@ export function ManageSeries() {
                 </>
               )}
 
+              {seriesTab === 'translations' && (
+                <>
+                  <div className="p-3 bg-blue-500/10 border border-blue-500/30 rounded-xl mb-3">
+                    <p className="text-blue-300 text-xs">Add translations for multi-language support. These are optional but recommended for international audiences.</p>
+                  </div>
+                  <div className="grid grid-cols-3 gap-3">
+                    <Field label="Titre (FR)" value={seriesForm.title_fr} onChange={(v) => setSF('title_fr', v)} placeholder="Titre français" />
+                    <Field label="Umutwe (RW)" value={seriesForm.title_rw} onChange={(v) => setSF('title_rw', v)} placeholder="Umutwe" />
+                    <Field label="Kichwa (SW)" value={seriesForm.title_sw} onChange={(v) => setSF('title_sw', v)} placeholder="Kichwa" />
+                  </div>
+                  <Field label="Description (FR)" value={seriesForm.description_fr} onChange={(v) => setSF('description_fr', v)} placeholder="Description en français..." rows={2} />
+                  <Field label="Description (RW)" value={seriesForm.description_rw} onChange={(v) => setSF('description_rw', v)} placeholder="Ibisobanuro..." rows={2} />
+                  <Field label="Description (SW)" value={seriesForm.description_sw} onChange={(v) => setSF('description_sw', v)} placeholder="Maelezo..." rows={2} />
+                </>
+              )}
+
               {seriesTab === 'media' && (
                 <>
                   <MediaInput label="Poster Image" value={seriesForm.poster_url} onChange={(v) => setSF('poster_url', v)} accept="image" placeholder="https://..." preview />
@@ -470,6 +590,7 @@ export function ManageSeries() {
                   <Toggle label="Published" desc="Visible to all users" value={seriesForm.is_published} onChange={(v) => setSF('is_published', v)} />
                   <Toggle label="Featured" desc="Show on hero banner" value={seriesForm.is_featured} onChange={(v) => setSF('is_featured', v)} />
                   <Toggle label="Trending" desc="Show in trending section" value={seriesForm.is_trending} onChange={(v) => setSF('is_trending', v)} />
+                  <Toggle label="New Release" desc="Mark as new content" value={seriesForm.is_new} onChange={(v) => setSF('is_new', v)} />
                 </div>
               )}
             </div>
@@ -492,48 +613,88 @@ export function ManageSeries() {
       {editingEp && epForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={closeEpEdit} />
-          <div className="relative bg-surface-800 rounded-2xl border border-surface-600 w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl">
+          <div className="relative bg-surface-800 rounded-2xl border border-surface-600 w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl">
             <div className="flex items-center justify-between px-6 py-4 border-b border-surface-600 flex-shrink-0">
               <h2 className="text-white font-bold">Edit Episode</h2>
               <button onClick={closeEpEdit} className="w-8 h-8 rounded-lg bg-surface-700 hover:bg-surface-600 flex items-center justify-center text-neutral-400 hover:text-white transition-all">
                 <X size={16} />
               </button>
             </div>
+
+            {/* Tab bar */}
+            <div className="flex gap-1 px-6 pt-4 pb-0 flex-shrink-0 overflow-x-auto">
+              {([
+                { key: 'basic' as const, icon: <FileText size={12} />, label: 'Basic Info' },
+                { key: 'translations' as const, icon: <FileText size={12} />, label: 'Translations' },
+                { key: 'media' as const, icon: <Video size={12} />, label: 'Media' },
+              ]).map(({ key, icon, label }) => (
+                <button key={key} onClick={() => setEpTab(key)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${epTab === key ? 'bg-brand-500 text-white' : 'text-neutral-400 hover:text-white hover:bg-surface-700'}`}>
+                  {icon}{label}
+                </button>
+              ))}
+            </div>
+
             <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Season #" value={epForm.season_number} onChange={(v) => setEpForm((f) => f ? { ...f, season_number: v } : f)} type="number" />
-                <Field label="Episode #" value={epForm.episode_number} onChange={(v) => setEpForm((f) => f ? { ...f, episode_number: v } : f)} type="number" />
-              </div>
-              <Field label="Title *" value={epForm.title} onChange={(v) => setEpForm((f) => f ? { ...f, title: v } : f)} placeholder="Episode title" />
-              <Field label="Description" value={epForm.description} onChange={(v) => setEpForm((f) => f ? { ...f, description: v } : f)} rows={2} placeholder="Brief description..." />
-              <Field label="Duration (min)" value={epForm.duration_minutes} onChange={(v) => setEpForm((f) => f ? { ...f, duration_minutes: v } : f)} type="number" />
-              <MediaInput
-                label="Thumbnail"
-                value={epForm.thumbnail_url}
-                onChange={(v) => setEpForm((f) => f ? { ...f, thumbnail_url: v } : f)}
-                accept="image" placeholder="https://..." preview
-              />
-              <div className="pt-1">
-                <p className="text-xs font-medium text-neutral-400 mb-2">Episode Video</p>
-                <div className="space-y-2">
-                  <Field label="Bunny Library ID" value={epForm.bunny_library_id === 'convex' ? '' : epForm.bunny_library_id} onChange={(v) => setEpForm((f) => f ? { ...f, bunny_library_id: v } : f)} placeholder="123456" />
-                  <Field label="Bunny Video ID" value={epForm.bunny_library_id === 'convex' ? '' : epForm.bunny_video_id} onChange={(v) => setEpForm((f) => f ? { ...f, bunny_video_id: v } : f)} placeholder="abc123..." />
-                  <div className="flex items-center gap-2">
-                    <div className="flex-1 h-px bg-surface-600" /><span className="text-neutral-500 text-xs">OR upload directly</span><div className="flex-1 h-px bg-surface-600" />
+              {epTab === 'basic' && (
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Season #" value={epForm.season_number} onChange={(v) => setEpForm((f) => f ? { ...f, season_number: v } : f)} type="number" />
+                    <Field label="Episode #" value={epForm.episode_number} onChange={(v) => setEpForm((f) => f ? { ...f, episode_number: v } : f)} type="number" />
                   </div>
+                  <Field label="Title (EN) *" value={epForm.title} onChange={(v) => setEpForm((f) => f ? { ...f, title: v } : f)} placeholder="Episode title" />
+                  <Field label="Description (EN)" value={epForm.description} onChange={(v) => setEpForm((f) => f ? { ...f, description: v } : f)} rows={2} placeholder="Brief description..." />
+                  <Field label="Duration (min)" value={epForm.duration_minutes} onChange={(v) => setEpForm((f) => f ? { ...f, duration_minutes: v } : f)} type="number" />
+                </>
+              )}
+
+              {epTab === 'translations' && (
+                <>
+                  <div className="p-3 bg-blue-500/10 border border-blue-500/30 rounded-xl mb-3">
+                    <p className="text-blue-300 text-xs">Add episode title and description translations for multi-language support.</p>
+                  </div>
+                  <div className="grid grid-cols-3 gap-3">
+                    <Field label="Titre (FR)" value={epForm.title_fr} onChange={(v) => setEpForm((f) => f ? { ...f, title_fr: v } : f)} placeholder="Titre" />
+                    <Field label="Umutwe (RW)" value={epForm.title_rw} onChange={(v) => setEpForm((f) => f ? { ...f, title_rw: v } : f)} placeholder="Umutwe" />
+                    <Field label="Kichwa (SW)" value={epForm.title_sw} onChange={(v) => setEpForm((f) => f ? { ...f, title_sw: v } : f)} placeholder="Kichwa" />
+                  </div>
+                  <Field label="Description (FR)" value={epForm.description_fr} onChange={(v) => setEpForm((f) => f ? { ...f, description_fr: v } : f)} rows={2} placeholder="Description en français..." />
+                  <Field label="Description (RW)" value={epForm.description_rw} onChange={(v) => setEpForm((f) => f ? { ...f, description_rw: v } : f)} rows={2} placeholder="Ibisobanuro..." />
+                  <Field label="Description (SW)" value={epForm.description_sw} onChange={(v) => setEpForm((f) => f ? { ...f, description_sw: v } : f)} rows={2} placeholder="Maelezo..." />
+                </>
+              )}
+
+              {epTab === 'media' && (
+                <>
                   <MediaInput
-                    label="Upload Video (MP4/WebM — max 1GB)"
-                    value={epForm.bunny_library_id === 'convex' ? epForm.bunny_video_id : ''}
-                    onChange={(url) => setEpForm((f) => f ? url ? { ...f, bunny_video_id: url, bunny_library_id: 'convex' } : { ...f, bunny_video_id: '', bunny_library_id: '' } : f)}
-                    accept="video" placeholder="https://..."
+                    label="Thumbnail"
+                    value={epForm.thumbnail_url}
+                    onChange={(v) => setEpForm((f) => f ? { ...f, thumbnail_url: v } : f)}
+                    accept="image" placeholder="https://..." preview
                   />
-                </div>
-              </div>
+                  <div className="pt-1">
+                    <p className="text-xs font-medium text-neutral-400 mb-2">Episode Video</p>
+                    <div className="space-y-2">
+                      <Field label="Bunny Library ID" value={epForm.bunny_library_id === 'convex' ? '' : epForm.bunny_library_id} onChange={(v) => setEpForm((f) => f ? { ...f, bunny_library_id: v } : f)} placeholder="123456" />
+                      <Field label="Bunny Video ID" value={epForm.bunny_library_id === 'convex' ? '' : epForm.bunny_video_id} onChange={(v) => setEpForm((f) => f ? { ...f, bunny_video_id: v } : f)} placeholder="abc123..." />
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 h-px bg-surface-600" /><span className="text-neutral-500 text-xs">OR upload directly</span><div className="flex-1 h-px bg-surface-600" />
+                      </div>
+                      <MediaInput
+                        label="Upload Video (MP4/WebM — max 1GB)"
+                        value={epForm.bunny_library_id === 'convex' ? epForm.bunny_video_id : ''}
+                        onChange={(url) => setEpForm((f) => f ? url ? { ...f, bunny_video_id: url, bunny_library_id: 'convex' } : { ...f, bunny_video_id: '', bunny_library_id: '' } : f)}
+                        accept="video" placeholder="https://..."
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
             <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-surface-600 flex-shrink-0">
               <button onClick={closeEpEdit} className="px-4 py-2 bg-surface-700 hover:bg-surface-600 border border-surface-500 text-neutral-300 text-sm rounded-lg transition-all">Cancel</button>
-              <button onClick={handleEpSave} disabled={epSaving}
-                className="flex items-center gap-2 px-5 py-2 bg-brand-500 hover:bg-brand-400 disabled:bg-brand-700 text-white text-sm font-semibold rounded-lg shadow-glow transition-all">
+              <button onClick={handleEpSave} disabled={epSaving || !epForm.title.trim()}
+                className="flex items-center gap-2 px-5 py-2 bg-brand-500 hover:bg-brand-400 disabled:bg-brand-700 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg shadow-glow transition-all">
                 <Save size={14} />{epSaving ? 'Saving...' : 'Save Episode'}
               </button>
             </div>
