@@ -1,6 +1,5 @@
 import { mutation, query } from './_generated/server';
 import { v } from 'convex/values';
-import { getAuthUserId } from '@convex-dev/auth/server';
 
 /** Generate an upload URL for a file — client uploads directly to Convex Storage */
 export const generateUploadUrl = mutation({

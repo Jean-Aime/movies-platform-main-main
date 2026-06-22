@@ -1,16 +1,11 @@
 import { query, mutation } from './_generated/server';
 import { v } from 'convex/values';
-import { getAuthUserId } from '@convex-dev/auth/server';
 
 export const getMyProfile = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) return null;
-    return await ctx.db
-      .query('profiles')
-      .withIndex('by_userId', (q) => q.eq('userId', userId))
-      .unique();
+    // Auth disabled - return null
+    return null;
   },
 });
 
@@ -21,13 +16,6 @@ export const updateProfile = mutation({
     avatar_url: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
-    const profile = await ctx.db
-      .query('profiles')
-      .withIndex('by_userId', (q) => q.eq('userId', userId))
-      .unique();
-    if (!profile) throw new Error('Profile not found');
-    await ctx.db.patch(profile._id, args);
+    // Auth disabled - do nothing
   },
 });

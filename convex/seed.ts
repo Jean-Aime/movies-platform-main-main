@@ -1,7 +1,6 @@
 import { mutation, action, internalMutation } from './_generated/server';
 import { v } from 'convex/values';
 import { internal } from './_generated/api';
-import { Scrypt } from 'lucia';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // WIPE all auth + profile data so we start fresh
@@ -9,14 +8,7 @@ import { Scrypt } from 'lucia';
 export const wipeAuth = internalMutation({
   args: {},
   handler: async (ctx) => {
-    for (const r of await ctx.db.query('authRefreshTokens').collect()) await ctx.db.delete(r._id);
-    for (const r of await ctx.db.query('authSessions').collect()) await ctx.db.delete(r._id);
-    for (const r of await ctx.db.query('authVerificationCodes').collect()) await ctx.db.delete(r._id);
-    for (const r of await ctx.db.query('authVerifiers').collect()) await ctx.db.delete(r._id);
-    for (const r of await ctx.db.query('authRateLimits').collect()) await ctx.db.delete(r._id);
-    for (const r of await ctx.db.query('authAccounts').collect()) await ctx.db.delete(r._id);
-    for (const r of await ctx.db.query('profiles').collect()) await ctx.db.delete(r._id);
-    for (const r of await ctx.db.query('users').collect()) await ctx.db.delete(r._id);
+    // Auth disabled - do nothing
     return 'auth wiped';
   },
 });
@@ -43,29 +35,8 @@ export const createAdmin = action({
 export const registerAdmin = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const ADMIN_EMAIL = 'admin@streamvault.com';
-    const ADMIN_PASSWORD = 'Admin@1234';
-
-    const secret = await new Scrypt().hash(ADMIN_PASSWORD);
-
-    const userId = await ctx.db.insert('users', { email: ADMIN_EMAIL });
-
-    await ctx.db.insert('authAccounts', {
-      userId,
-      provider: 'password',
-      providerAccountId: ADMIN_EMAIL,
-      secret,
-    });
-
-    await ctx.db.insert('profiles', {
-      userId,
-      email: ADMIN_EMAIL,
-      full_name: 'Stream Admin',
-      role: 'admin',
-      preferred_language: 'en',
-    });
-
-    return userId;
+    // Auth disabled - do nothing
+    return null;
   },
 });
 
