@@ -14,12 +14,6 @@ export default defineSchema({
     preferred_language: v.string(),
   }).index('by_userId', ['userId']),
 
-  interpreters: defineTable({
-    name: v.string(),
-    photo_url: v.optional(v.string()),
-    bio: v.optional(v.string()),
-  }),
-
   movies: defineTable({
     title: v.string(),
     title_fr: v.optional(v.string()),
@@ -106,4 +100,23 @@ export default defineSchema({
   })
     .index('by_movie', ['movie_id'])
     .index('by_user', ['user_id']),
+
+  advertisements: defineTable({
+    title: v.string(),
+    description: v.optional(v.string()),
+    image_url: v.string(),
+    media_url: v.optional(v.string()),
+    link_url: v.optional(v.string()),
+    click_url: v.optional(v.string()),
+    placement: v.optional(v.union(v.literal('banner'), v.literal('sidebar'), v.literal('popup'))),
+    position: v.optional(v.string()),
+    type: v.optional(v.string()),
+    is_active: v.boolean(),
+    start_date: v.optional(v.number()),
+    end_date: v.optional(v.number()),
+    clicks_count: v.optional(v.number()),
+    duration_seconds: v.optional(v.number()),
+    skip_after_seconds: v.optional(v.number()),
+    created_by: v.optional(v.id('users')),
+  }),
 });

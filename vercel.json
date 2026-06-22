@@ -1,5 +1,8 @@
 {
   "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "installCommand": "npm install",
+  "framework": "vite",
   "env": {
     "VITE_CONVEX_URL": "https://confident-porcupine-704.eu-west-1.convex.cloud"
   },
