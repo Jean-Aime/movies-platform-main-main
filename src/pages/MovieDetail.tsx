@@ -5,7 +5,6 @@ import {
   ChevronDown, ChevronUp, Share2, BookmarkPlus, BookmarkCheck, ArrowLeft,
 } from 'lucide-react';
 import { useQuery, useMutation } from 'convex/react';
-import { useConvexAuth } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import type { Movie, Episode } from '../types';
@@ -14,6 +13,7 @@ import { SkeletonCard } from '../components/Skeleton/Skeleton';
 import { useAppStore } from '../store/appStore';
 import { useWatchlist } from '../hooks/useWatchlist';
 import { useTranslation } from '../hooks/useTranslation';
+import { useAuth } from '../hooks/useAuth';
 
 function toMovie(doc: any): Movie {
   return { ...doc, id: doc._id, created_at: new Date(doc._creationTime).toISOString(), updated_at: new Date(doc._creationTime).toISOString() };
@@ -33,7 +33,7 @@ export function MovieDetail() {
   const [showTrailer, setShowTrailer] = useState(false);
   const [copied, setCopied] = useState(false);
   const language = useAppStore((s) => s.language);
-  const { isAuthenticated } = useConvexAuth();
+  const { isAuthenticated } = useAuth();
   const { isInWatchlist, addToWatchlist, removeFromWatchlist } = useWatchlist();
   const t = useTranslation();
   const incrementViews = useMutation(api.movies.incrementViews);

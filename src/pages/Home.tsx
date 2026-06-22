@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from 'convex/react';
-import { useConvexAuth } from 'convex/react';
 import { api } from '@convex/_generated/api';
+import { useAuth } from '../hooks/useAuth';
 import { HeroCarousel } from '../components/HeroCarousel/HeroCarousel';
 import { MovieSlider } from '../components/MovieSlider/MovieSlider';
 import { InterpretersSection } from '../components/InterpretersSection/InterpretersSection';
@@ -18,7 +18,7 @@ function toMovie(doc: any): Movie {
 export function Home() {
   const [filter, setFilter] = useState<FilterTab>('all');
   const t = useTranslation();
-  const { isAuthenticated } = useConvexAuth();
+  const { isAuthenticated } = useAuth();
 
   const featuredRaw = useQuery(api.movies.getFeatured);
   const trendingRaw = useQuery(api.movies.getTrending, { limit: 12 });

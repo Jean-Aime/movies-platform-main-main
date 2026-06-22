@@ -6,12 +6,12 @@ import {
 } from 'lucide-react';
 import Hls from 'hls.js';
 import { useQuery } from 'convex/react';
-import { useConvexAuth } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import { getBunnyHLSUrl, getBunnyStreamUrl } from '../services/bunny';
 import type { Movie, Episode } from '../types';
 import { useWatchHistory } from '../hooks/useWatchlist';
+import { useAuth } from '../hooks/useAuth';
 
 /* ─── helpers ─────────────────────────────────────────────────────── */
 function toMovie(doc: any): Movie {
@@ -39,7 +39,7 @@ export function Watch() {
   const [searchParams] = useSearchParams();
   const epId = searchParams.get('ep');
   const navigate = useNavigate();
-  const { isAuthenticated } = useConvexAuth();
+  const { isAuthenticated } = useAuth();
 
   /* ── player state ─────────────────────────────────────────────────── */
   const [playing, setPlaying] = useState(false);
