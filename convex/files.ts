@@ -6,8 +6,7 @@ import { getAuthUserId } from '@convex-dev/auth/server';
 export const generateUploadUrl = mutation({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
+    // Auth disabled - allow access
     return await ctx.storage.generateUploadUrl();
   },
 });
@@ -16,8 +15,7 @@ export const generateUploadUrl = mutation({
 export const getUploadUrl = mutation({
   args: { storageId: v.string() },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
+    // Auth disabled - allow access
     const url = await ctx.storage.getUrl(args.storageId);
     return url;
   },

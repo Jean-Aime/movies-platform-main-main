@@ -27,8 +27,7 @@ export const getById = query({
 export const getAllForAdmin = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
+    // Auth disabled - allow access
     return await ctx.db.query('episodes').collect();
   },
 });
@@ -52,8 +51,7 @@ export const update = mutation({
     thumbnail_url: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
+    // Auth disabled - allow access
     const { id, ...fields } = args;
     const patch = Object.fromEntries(Object.entries(fields).filter(([, val]) => val !== undefined));
     await ctx.db.patch(id, patch);
@@ -63,8 +61,7 @@ export const update = mutation({
 export const remove = mutation({
   args: { id: v.id('episodes') },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
+    // Auth disabled - allow access
     await ctx.db.delete(args.id);
   },
 });
@@ -88,8 +85,7 @@ export const create = mutation({
     thumbnail_url: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
+    // Auth disabled - allow access
     return await ctx.db.insert('episodes', args);
   },
 });

@@ -148,8 +148,7 @@ export const search = query({
 export const adminList = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
+    // Auth disabled - allow access
     return await ctx.db.query('movies').order('desc').collect();
   },
 });
@@ -157,11 +156,10 @@ export const adminList = query({
 export const adminStats = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
+    // Auth disabled - allow access
     const all = await ctx.db.query('movies').collect();
     const profiles = await ctx.db.query('profiles').collect();
-    const totalViews = all.reduce((sum, m) => sum + m.views_count, 0);
+    const totalViews = all.reduce((sum, m) => sum + (m.views_count || 0), 0);
     return {
       movies: all.filter((m) => m.type === 'movie').length,
       series: all.filter((m) => m.type === 'series').length,
@@ -206,17 +204,15 @@ const movieFields = {
 export const create = mutation({
   args: movieFields,
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
-    return await ctx.db.insert('movies', { ...args, views_count: 0, created_by: userId });
+    // Auth disabled - allow access
+    return await ctx.db.insert('movies', { ...args, views_count: 0, created_by: 'mock-admin' });
   },
 });
 
 export const update = mutation({
   args: { id: v.id('movies'), ...movieFields },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
+    // Auth disabled - allow access
     const { id, ...fields } = args;
     await ctx.db.patch(id, fields);
   },
@@ -225,8 +221,7 @@ export const update = mutation({
 export const togglePublish = mutation({
   args: { id: v.id('movies'), is_published: v.boolean() },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
+    // Auth disabled - allow access
     await ctx.db.patch(args.id, { is_published: args.is_published });
   },
 });
@@ -234,8 +229,7 @@ export const togglePublish = mutation({
 export const remove = mutation({
   args: { id: v.id('movies') },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
+    // Auth disabled - allow access
     await ctx.db.delete(args.id);
   },
 });

@@ -61,14 +61,12 @@ export const create = mutation({
     image_url: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
-    
+    // Auth disabled - allow access
     return await ctx.db.insert('interpreters', {
       name: args.name,
       bio: args.bio,
       image_url: args.image_url,
-      created_by: userId,
+      created_by: 'mock-admin',
     });
   },
 });
@@ -81,14 +79,11 @@ export const update = mutation({
     image_url: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
-    
+    // Auth disabled - allow access
     const { id, ...fields } = args;
     const patch = Object.fromEntries(
       Object.entries(fields).filter(([, val]) => val !== undefined)
     );
-    
     await ctx.db.patch(id, patch);
   },
 });
@@ -96,8 +91,7 @@ export const update = mutation({
 export const remove = mutation({
   args: { id: v.id('interpreters') },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
+    // Auth disabled - allow access
     await ctx.db.delete(args.id);
   },
 });

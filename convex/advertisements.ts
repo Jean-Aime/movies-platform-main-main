@@ -27,8 +27,7 @@ export const getActivePreroll = query({
 export const adminList = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
+    // Auth disabled - allow access
     return await ctx.db.query('advertisements').order('desc').collect();
   },
 });
@@ -47,8 +46,7 @@ export const update = mutation({
     position: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
+    // Auth disabled - allow access
     const { id, ...fields } = args;
     const patch = Object.fromEntries(Object.entries(fields).filter(([, val]) => val !== undefined));
     await ctx.db.patch(id, patch);
@@ -58,8 +56,7 @@ export const update = mutation({
 export const toggleActive = mutation({
   args: { id: v.id('advertisements'), is_active: v.boolean() },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
+    // Auth disabled - allow access
     await ctx.db.patch(args.id, { is_active: args.is_active });
   },
 });
@@ -67,8 +64,7 @@ export const toggleActive = mutation({
 export const remove = mutation({
   args: { id: v.id('advertisements') },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
+    // Auth disabled - allow access
     await ctx.db.delete(args.id);
   },
 });
@@ -86,8 +82,7 @@ export const create = mutation({
     position: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
+    // Auth disabled - allow access
     return await ctx.db.insert('advertisements', { ...args, clicks_count: 0 });
   },
 });
