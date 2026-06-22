@@ -2,7 +2,7 @@ import { useQuery, useMutation } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import type { Movie } from '../types';
-import { useConvexAuth } from 'convex/react';
+import { useAuth } from './useAuth';
 
 function toMovie(doc: any): Movie {
   return {
@@ -14,7 +14,7 @@ function toMovie(doc: any): Movie {
 }
 
 export function useWatchlist() {
-  const { isAuthenticated } = useConvexAuth();
+  const { isAuthenticated } = useAuth();
   const watchlistMoviesRaw = useQuery(
     api.watchlist.getMyWatchlist,
     isAuthenticated ? {} : 'skip'
@@ -51,7 +51,7 @@ export function useWatchlist() {
 }
 
 export function useWatchHistory(movieId?: string) {
-  const { isAuthenticated } = useConvexAuth();
+  const { isAuthenticated } = useAuth();
   const progress = useQuery(
     api.watchHistory.getProgress,
     isAuthenticated && movieId ? { movie_id: movieId as Id<'movies'> } : 'skip'
