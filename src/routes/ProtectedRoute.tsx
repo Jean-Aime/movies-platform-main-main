@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import { useConvexAuth } from 'convex/react';
+import { useAuth } from '../hooks/useAuth';
 import { useAuthStore } from '../store/authStore';
 
 interface Props {
@@ -8,7 +8,7 @@ interface Props {
 }
 
 export function ProtectedRoute({ children, adminOnly = false }: Props) {
-  const { isAuthenticated, isLoading } = useConvexAuth();
+  const { isAuthenticated, isLoading } = useAuth();
   const profile = useAuthStore((s) => s.profile);
   const location = useLocation();
 
