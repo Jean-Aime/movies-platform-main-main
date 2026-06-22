@@ -2,19 +2,45 @@ import { useState } from 'react';
 import { useAuthStore } from '../store/authStore';
 
 export function useAuth() {
-  // Temporary: Auth is disabled, return mock state
   const [isLoading] = useState(false);
-  const [isAuthenticated] = useState(false);
-  const { setProfile } = useAuthStore();
+  const { profile, setProfile } = useAuthStore();
+  const isAuthenticated = !!profile;
 
   const login = async (email: string, password: string) => {
-    console.log('Auth is temporarily disabled');
-    throw new Error('Authentication is temporarily disabled. Please try again later.');
+    // Mock login - accepts any credentials
+    if (email && password) {
+      // Check if admin email
+      const isAdmin = email.toLowerCase().includes('admin') || email === 'admin@streamvault.com';
+      
+      setProfile({
+        id: 'mock-user-' + Date.now(),
+        email: email,
+        full_name: email.split('@')[0],
+        preferred_language: 'en',
+        role: isAdmin ? 'admin' : 'user',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+      return;
+    }
+    throw new Error('Please enter email and password');
   };
 
   const register = async (email: string, password: string, fullName?: string) => {
-    console.log('Auth is temporarily disabled');
-    throw new Error('Authentication is temporarily disabled. Please try again later.');
+    // Mock registration
+    if (email && password) {
+      setProfile({
+        id: 'mock-user-' + Date.now(),
+        email: email,
+        full_name: fullName || email.split('@')[0],
+        preferred_language: 'en',
+        role: 'user',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+      return;
+    }
+    throw new Error('Please enter email and password');
   };
 
   const logout = async () => {
@@ -24,7 +50,7 @@ export function useAuth() {
   return {
     isAuthenticated,
     isLoading,
-    profile: useAuthStore((s) => s.profile),
+    profile,
     login,
     register,
     logout,
