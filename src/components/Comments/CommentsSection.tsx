@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useQuery, useMutation } from 'convex/react';
-import { useConvexAuth } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import { MessageSquare, Send, Edit2, Trash2, User, X } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
+import { useAuth } from '../../hooks/useAuth';
 
 type CommentsSectionProps = {
   movieId: Id<'movies'>;
@@ -17,7 +17,7 @@ export function CommentsSection({ movieId }: CommentsSectionProps) {
   const [submitting, setSubmitting] = useState(false);
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
 
-  const { isAuthenticated } = useConvexAuth();
+  const { isAuthenticated } = useAuth();
   const { profile } = useAuthStore();
   const commentsRaw = useQuery(api.comments.getByMovie, { movie_id: movieId });
   const createComment = useMutation(api.comments.create);
