@@ -9,7 +9,12 @@ export function useAuth() {
   const { isAuthenticated, isLoading } = useConvexAuth();
   const { signIn, signOut } = useAuthActions();
   const { setProfile } = useAuthStore();
-  const rawProfile = useQuery(api.profiles.getMyProfile);
+  
+  // Only query profile if authenticated, otherwise return undefined
+  const rawProfile = useQuery(
+    api.profiles.getMyProfile,
+    isAuthenticated ? {} : 'skip'
+  );
 
   // Sync profile into Zustand store whenever it changes
   useEffect(() => {
@@ -30,21 +35,36 @@ export function useAuth() {
   }, [rawProfile, isAuthenticated, isLoading, setProfile]);
 
   const login = async (email: string, password: string) => {
-    await signIn('password', { email, password, flow: 'signIn' });
+    try {
+      await signIn('password', { email, password, flow: 'signIn' });
+    } catch (error) {
+      console.error('Login failed:', error);
+      throw error;
+    }
   };
 
   const register = async (email: string, password: string, fullName?: string) => {
-    await signIn('password', {
-      email,
-      password,
-      flow: 'signUp',
-      name: fullName,
-    });
+    try {
+      await signIn('password', {
+        email,
+        password,
+        flow: 'signUp',
+        name: fullName,
+      });
+    } catch (error) {
+      console.error('Registration failed:', error);
+      throw error;
+    }
   };
 
   const logout = async () => {
-    await signOut();
-    setProfile(null);
+    try {
+      await signOut();
+      setProfile(null);
+    } catch (error) {
+      console.error('Logout failed:', error);
+      setProfile(null);
+    }
   };
 
   return {

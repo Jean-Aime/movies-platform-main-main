@@ -15,6 +15,7 @@ import type * as episodes from "../episodes.js";
 import type * as files from "../files.js";
 import type * as http from "../http.js";
 import type * as interpreters from "../interpreters.js";
+import type * as maintenance from "../maintenance.js";
 import type * as movies from "../movies.js";
 import type * as profiles from "../profiles.js";
 import type * as seed from "../seed.js";
@@ -35,6 +36,7 @@ declare const fullApi: ApiFromModules<{
   files: typeof files;
   http: typeof http;
   interpreters: typeof interpreters;
+  maintenance: typeof maintenance;
   movies: typeof movies;
   profiles: typeof profiles;
   seed: typeof seed;
