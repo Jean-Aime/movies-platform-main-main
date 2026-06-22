@@ -1,7 +1,7 @@
 export default {
   providers: [
     {
-      domain: 'https://adjoining-echidna-336.eu-west-1.convex.site',
+      domain: process.env.CONVEX_SITE_URL || 'https://confident-porcupine-704.eu-west-1.convex.site',
       applicationID: 'convex',
     },
   ],
