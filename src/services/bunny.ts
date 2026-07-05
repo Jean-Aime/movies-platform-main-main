@@ -3,7 +3,8 @@ export function getBunnyStreamUrl(libraryId: string, videoId: string): string {
 }
 
 export function getBunnyHLSUrl(cdnHostname: string, videoId: string): string {
-  return `https://${cdnHostname}/${videoId}/playlist.m3u8`;
+  const host = cdnHostname || import.meta.env.VITE_BUNNY_CDN_HOSTNAME;
+  return `https://${host}/${videoId}/playlist.m3u8`;
 }
 
 export async function createBunnyVideo(apiKey: string, libraryId: string, title: string): Promise<{ guid: string } | null> {

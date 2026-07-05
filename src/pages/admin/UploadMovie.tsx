@@ -43,7 +43,8 @@ export function UploadMovie() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [status, setStatus] = useState<'idle' | 'uploading' | 'saving' | 'success' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
-  const [bunnyApiKey, setBunnyApiKey] = useState('');
+  const [bunnyApiKey] = useState(import.meta.env.VITE_BUNNY_API_KEY ?? '');
+  const [bunnyLibraryId] = useState(import.meta.env.VITE_BUNNY_LIBRARY_ID ?? '');
   const [activeTab, setActiveTab] = useState<Tab>('basic');
   const createMovie = useMutation(api.movies.create);
   const createEpisode = useMutation(api.episodes.create);
@@ -88,12 +89,14 @@ export function UploadMovie() {
 
     if (form.type === 'movie') {
       if (libraryId === 'convex') {
-      } else if (videoFile && bunnyApiKey && libraryId) {
+      } else if (videoFile && bunnyApiKey && (libraryId || bunnyLibraryId)) {
+        const libId = libraryId || bunnyLibraryId;
         setStatus('uploading');
-        const created = await createBunnyVideo(bunnyApiKey, libraryId, form.title);
+        const created = await createBunnyVideo(bunnyApiKey, libId, form.title);
         if (!created) { setStatus('error'); setErrorMsg('Failed to create Bunny video.'); return; }
         videoId = created.guid;
-        const uploaded = await uploadVideoToBunny(bunnyApiKey, libraryId, videoId, videoFile, setUploadProgress);
+        libraryId = libId;
+        const uploaded = await uploadVideoToBunny(bunnyApiKey, libId, videoId, videoFile, setUploadProgress);
         if (!uploaded) { setStatus('error'); setErrorMsg('Failed to upload video to Bunny.'); return; }
       }
     }
@@ -371,7 +374,7 @@ export function UploadMovie() {
                 <p className="text-blue-300 text-xs">Bunny Stream provides HLS adaptive streaming for large video files. Get your Library ID and API Key from <a href="https://dash.bunny.net" target="_blank" rel="noopener noreferrer" className="underline">dash.bunny.net</a>.</p>
               </div>
               <div className="space-y-3">
-                <F label="Bunny Library ID" value={form.bunny_library_id === 'convex' ? '' : form.bunny_library_id} onChange={(v) => set('bunny_library_id', v)} placeholder="123456" />
+                <F label="Bunny Library ID" value={form.bunny_library_id === 'convex' ? '' : (form.bunny_library_id || bunnyLibraryId)} onChange={(v) => set('bunny_library_id', v)} placeholder={bunnyLibraryId || '697682'} />
                 <F label="Bunny Video ID (paste existing ID)" value={form.bunny_library_id === 'convex' ? '' : form.bunny_video_id} onChange={(v) => set('bunny_video_id', v)} placeholder="abc123-def456..." />
                 <div>
                   <label className="block text-sm font-medium text-neutral-300 mb-1.5">Or Upload via Bunny API</label>
@@ -380,7 +383,7 @@ export function UploadMovie() {
                   {videoFile && <p className="text-orange-400 text-xs mt-1.5 flex items-center gap-1">📎 {videoFile.name}</p>}
                 </div>
                 {videoFile && (
-                  <F label="Bunny API Key (required for upload)" value={bunnyApiKey} onChange={setBunnyApiKey} placeholder="••••••••" />
+                  <p className="text-green-400 text-xs flex items-center gap-1">✓ API key loaded from environment</p>
                 )}
               </div>
             </div>
