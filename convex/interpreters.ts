@@ -45,8 +45,6 @@ export const getWithMovieCount = query({
 export const adminList = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error('Unauthorized');
     return await ctx.db.query('interpreters').order('desc').collect();
   },
 });
@@ -65,7 +63,6 @@ export const create = mutation({
       name: args.name,
       bio: args.bio,
       image_url: args.image_url,
-      created_by: 'mock-admin',
     });
   },
 });

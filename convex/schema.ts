@@ -106,13 +106,13 @@ export default defineSchema({
   advertisements: defineTable({
     title: v.string(),
     description: v.optional(v.string()),
-    image_url: v.string(),
+    image_url: v.optional(v.string()),
     media_url: v.optional(v.string()),
     link_url: v.optional(v.string()),
     click_url: v.optional(v.string()),
     placement: v.optional(v.union(v.literal('banner'), v.literal('sidebar'), v.literal('popup'))),
     position: v.optional(v.string()),
-    type: v.optional(v.string()),
+    type: v.optional(v.union(v.literal('preroll'), v.literal('banner'), v.literal('midroll'))),
     is_active: v.boolean(),
     start_date: v.optional(v.number()),
     end_date: v.optional(v.number()),
@@ -120,5 +120,5 @@ export default defineSchema({
     duration_seconds: v.optional(v.number()),
     skip_after_seconds: v.optional(v.number()),
     created_by: v.optional(v.id('users')),
-  }),
+  }).index('by_active', ['is_active']),
 });

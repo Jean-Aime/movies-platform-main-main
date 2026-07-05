@@ -4,8 +4,12 @@ import { v } from 'convex/values';
 export const getByMovie = query({
   args: { movie_id: v.id('movies') },
   handler: async (ctx, args) => {
-    // Auth disabled - return empty comments
-    return [];
+    const comments = await ctx.db
+      .query('comments')
+      .withIndex('by_movie', (q) => q.eq('movie_id', args.movie_id))
+      .order('desc')
+      .collect();
+    return comments;
   },
 });
 
@@ -13,9 +17,15 @@ export const create = mutation({
   args: {
     movie_id: v.id('movies'),
     content: v.string(),
+    userId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    // Auth disabled - do nothing
+    if (!args.userId || !args.content.trim()) return;
+    await ctx.db.insert('comments', {
+      user_id: args.userId as any,
+      movie_id: args.movie_id,
+      content: args.content.trim(),
+    });
   },
 });
 
@@ -23,15 +33,26 @@ export const update = mutation({
   args: {
     id: v.id('comments'),
     content: v.string(),
+    userId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    // Auth disabled - do nothing
+    if (!args.userId) return;
+    const comment = await ctx.db.get(args.id);
+    if (!comment || comment.user_id !== (args.userId as any)) return;
+    await ctx.db.patch(args.id, {
+      content: args.content.trim(),
+      edited: true,
+      updated_at: Date.now(),
+    });
   },
 });
 
 export const remove = mutation({
-  args: { id: v.id('comments') },
+  args: { id: v.id('comments'), userId: v.optional(v.string()) },
   handler: async (ctx, args) => {
-    // Auth disabled - do nothing
+    if (!args.userId) return;
+    const comment = await ctx.db.get(args.id);
+    if (!comment || comment.user_id !== (args.userId as any)) return;
+    await ctx.db.delete(args.id);
   },
 });

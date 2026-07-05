@@ -2,7 +2,7 @@ import { useQuery, useMutation } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import type { Movie } from '../types';
-import { useAuth } from './useAuth';
+import { useAuthStore } from '../store/authStore';
 
 function toMovie(doc: any): Movie {
   return {
@@ -14,14 +14,16 @@ function toMovie(doc: any): Movie {
 }
 
 export function useWatchlist() {
-  const { isAuthenticated } = useAuth();
+  const profile = useAuthStore((s) => s.profile);
+  const userId = profile?.id;
+
   const watchlistMoviesRaw = useQuery(
     api.watchlist.getMyWatchlist,
-    isAuthenticated ? {} : 'skip'
+    userId ? { userId } : 'skip'
   );
   const watchlistIds = useQuery(
     api.watchlist.getMyWatchlistIds,
-    isAuthenticated ? {} : 'skip'
+    userId ? { userId } : 'skip'
   );
   const addMutation = useMutation(api.watchlist.add);
   const removeMutation = useMutation(api.watchlist.remove);
@@ -30,11 +32,13 @@ export function useWatchlist() {
   const watchlist = (watchlistIds ?? []) as string[];
 
   const addToWatchlist = async (movieId: string) => {
-    await addMutation({ movie_id: movieId as Id<'movies'> });
+    if (!userId) return;
+    await addMutation({ movie_id: movieId as Id<'movies'>, userId });
   };
 
   const removeFromWatchlist = async (movieId: string) => {
-    await removeMutation({ movie_id: movieId as Id<'movies'> });
+    if (!userId) return;
+    await removeMutation({ movie_id: movieId as Id<'movies'>, userId });
   };
 
   const isInWatchlist = (movieId: string) => watchlist.includes(movieId);
@@ -51,19 +55,22 @@ export function useWatchlist() {
 }
 
 export function useWatchHistory(movieId?: string) {
-  const { isAuthenticated } = useAuth();
+  const profile = useAuthStore((s) => s.profile);
+  const userId = profile?.id;
+
   const progress = useQuery(
     api.watchHistory.getProgress,
-    isAuthenticated && movieId ? { movie_id: movieId as Id<'movies'> } : 'skip'
+    userId && movieId ? { movie_id: movieId as Id<'movies'>, userId } : 'skip'
   );
   const saveProgressMutation = useMutation(api.watchHistory.saveProgress);
 
   const saveProgress = async (seconds: number, movieIdParam?: string) => {
     const mid = movieIdParam ?? movieId;
-    if (!mid) return;
+    if (!mid || !userId) return;
     await saveProgressMutation({
       movie_id: mid as Id<'movies'>,
       progress_seconds: seconds,
+      userId,
     });
   };
 

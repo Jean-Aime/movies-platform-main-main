@@ -4,7 +4,6 @@ import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import { MessageSquare, Send, Edit2, Trash2, User, X } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
-import { useAuth } from '../../hooks/useAuth';
 
 type CommentsSectionProps = {
   movieId: Id<'movies'>;
@@ -17,8 +16,9 @@ export function CommentsSection({ movieId }: CommentsSectionProps) {
   const [submitting, setSubmitting] = useState(false);
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
 
-  const { isAuthenticated } = useAuth();
   const { profile } = useAuthStore();
+  const isAuthenticated = !!profile;
+  const userId = profile?.id;
   const commentsRaw = useQuery(api.comments.getByMovie, { movie_id: movieId });
   const createComment = useMutation(api.comments.create);
   const updateComment = useMutation(api.comments.update);
@@ -37,7 +37,7 @@ export function CommentsSection({ movieId }: CommentsSectionProps) {
     
     setSubmitting(true);
     try {
-      await createComment({ movie_id: movieId, content: newComment.trim() });
+      await createComment({ movie_id: movieId, content: newComment.trim(), userId });
       setNewComment('');
     } catch (error) {
       console.error('Failed to post comment:', error);
@@ -51,7 +51,7 @@ export function CommentsSection({ movieId }: CommentsSectionProps) {
     
     setSubmitting(true);
     try {
-      await updateComment({ id, content: editContent.trim() });
+      await updateComment({ id, content: editContent.trim(), userId });
       setEditingId(null);
       setEditContent('');
     } catch (error) {
@@ -64,7 +64,7 @@ export function CommentsSection({ movieId }: CommentsSectionProps) {
   const handleDelete = async (id: Id<'comments'>) => {
     if (!window.confirm('Delete this comment?')) return;
     try {
-      await deleteComment({ id });
+      await deleteComment({ id, userId });
     } catch (error) {
       console.error('Failed to delete comment:', error);
     }
@@ -185,7 +185,7 @@ export function CommentsSection({ movieId }: CommentsSectionProps) {
           </div>
         ) : (
           sortedComments.map((comment) => {
-            const isOwner = profile?.userId === comment.user_id;
+            const isOwner = userId === comment.user_id;
             const isEditing = editingId === comment._id;
 
             return (

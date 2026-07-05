@@ -17,6 +17,8 @@ import { AdminDashboard } from './pages/admin/Dashboard';
 import { UploadMovie } from './pages/admin/UploadMovie';
 import { ManageMovies } from './pages/admin/ManageMovies';
 import { ManageSeries } from './pages/admin/ManageSeries';
+import { CreateSeries } from './pages/admin/CreateSeries';
+import { ManageAds } from './pages/admin/ManageAds';
 import { AdminSettings } from './pages/admin/AdminSettings';
 import { ManageInterpreters } from './pages/admin/ManageInterpreters';
 import { AboutPage, PrivacyPage, TermsPage, ContactPage, HelpPage } from './pages/info/InfoPages';
@@ -55,6 +57,8 @@ function App() {
           <Route path="upload" element={<UploadMovie />} />
           <Route path="movies" element={<ManageMovies />} />
           <Route path="series" element={<ManageSeries />} />
+          <Route path="series/create" element={<CreateSeries />} />
+          <Route path="ads" element={<ManageAds />} />
           <Route path="interpreters" element={<ManageInterpreters />} />
           <Route path="settings" element={<AdminSettings />} />
         </Route>

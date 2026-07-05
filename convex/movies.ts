@@ -198,20 +198,20 @@ const movieFields = {
   is_featured: v.boolean(),
   is_trending: v.boolean(),
   is_new: v.optional(v.boolean()),
+  interpreter_ids: v.optional(v.array(v.id('interpreters'))),
 };
 
 export const create = mutation({
   args: movieFields,
   handler: async (ctx, args) => {
     // Auth disabled - allow access
-    return await ctx.db.insert('movies', { ...args, views_count: 0, created_by: 'mock-admin' });
+    return await ctx.db.insert('movies', { ...args, views_count: 0 });
   },
 });
 
 export const update = mutation({
   args: { id: v.id('movies'), ...movieFields },
   handler: async (ctx, args) => {
-    // Auth disabled - allow access
     const { id, ...fields } = args;
     await ctx.db.patch(id, fields);
   },

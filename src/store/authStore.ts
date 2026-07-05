@@ -1,15 +1,27 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import type { Profile } from '../types';
-
-// Thin store — actual auth state comes from ConvexAuthProvider + useConvexAuth
-// This store bridges the Convex profile data for use across the app.
 
 interface AuthState {
   profile: Profile | null;
+  _hydrated: boolean;
   setProfile: (profile: Profile | null) => void;
+  setHydrated: () => void;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
-  profile: null,
-  setProfile: (profile) => set({ profile }),
-}));
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set) => ({
+      profile: null,
+      _hydrated: false,
+      setProfile: (profile) => set({ profile }),
+      setHydrated: () => set({ _hydrated: true }),
+    }),
+    {
+      name: 'auth-storage',
+      onRehydrateStorage: () => (state) => {
+        state?.setHydrated();
+      },
+    }
+  )
+);

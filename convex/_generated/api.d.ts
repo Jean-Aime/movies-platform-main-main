@@ -11,6 +11,7 @@
 import type * as advertisements from "../advertisements.js";
 import type * as auth from "../auth.js";
 import type * as comments from "../comments.js";
+import type * as dataExport from "../dataExport.js";
 import type * as episodes from "../episodes.js";
 import type * as files from "../files.js";
 import type * as http from "../http.js";
@@ -32,6 +33,7 @@ declare const fullApi: ApiFromModules<{
   advertisements: typeof advertisements;
   auth: typeof auth;
   comments: typeof comments;
+  dataExport: typeof dataExport;
   episodes: typeof episodes;
   files: typeof files;
   http: typeof http;

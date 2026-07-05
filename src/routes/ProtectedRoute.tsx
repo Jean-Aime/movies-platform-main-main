@@ -1,5 +1,4 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
 import { useAuthStore } from '../store/authStore';
 
 interface Props {
@@ -8,11 +7,11 @@ interface Props {
 }
 
 export function ProtectedRoute({ children, adminOnly = false }: Props) {
-  const { isAuthenticated, isLoading } = useAuth();
   const profile = useAuthStore((s) => s.profile);
+  const hydrated = useAuthStore((s) => s._hydrated);
   const location = useLocation();
 
-  if (isLoading) {
+  if (!hydrated) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="w-10 h-10 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
@@ -20,11 +19,11 @@ export function ProtectedRoute({ children, adminOnly = false }: Props) {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!profile) {
     return <Navigate to="/auth/login" state={{ from: location }} replace />;
   }
 
-  if (adminOnly && profile?.role !== 'admin') {
+  if (adminOnly && profile.role !== 'admin') {
     return <Navigate to="/" replace />;
   }
 
