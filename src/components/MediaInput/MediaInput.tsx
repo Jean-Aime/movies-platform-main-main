@@ -3,6 +3,7 @@ import { useMutation } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import { Upload, Link2, X, Loader2, ImageIcon, Film, AlertCircle, CheckCircle } from 'lucide-react';
 import { cleanImageUrl } from '../../utils/imageUtils';
+import { uploadToImgBB } from '../../services/imgbb';
 type MediaType = 'image' | 'video' | 'any';
 
 interface Props {
@@ -65,10 +66,17 @@ export function MediaInput({
     uploadStartRef.current = Date.now();
 
     try {
-      // 1. Get Convex signed upload URL
-      const uploadUrl = await generateUploadUrl();
+      // Images → ImgBB
+      if (accept === 'image') {
+        const url = await uploadToImgBB(file);
+        if (!url) throw new Error('ImgBB upload failed');
+        onChange(url);
+        setMode('url');
+        return;
+      }
 
-      // 2. Upload with XHR so we can track progress
+      // Videos → Convex storage
+      const uploadUrl = await generateUploadUrl();
       const result = await new Promise<{ storageId: string }>((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         xhr.upload.onprogress = (e) => {
@@ -91,8 +99,6 @@ export function MediaInput({
         xhr.setRequestHeader('Content-Type', file.type);
         xhr.send(file);
       });
-
-      // 3. Get the real public URL from Convex backend (correct .convex.site URL)
       const publicUrl = await getUploadUrl({ storageId: result.storageId });
       if (!publicUrl) throw new Error('Could not get file URL from server');
       onChange(publicUrl);
