@@ -1,15 +1,13 @@
 import { Link } from 'react-router-dom';
-import { Facebook, Instagram, Twitter, Youtube, Music2, Mail, Phone } from 'lucide-react';
+import { Instagram, Youtube, Music2, Mail, Phone } from 'lucide-react';
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
 
   const socialLinks = [
-    { icon: Facebook, href: 'https://facebook.com', label: 'Facebook' },
-    { icon: Instagram, href: 'https://instagram.com', label: 'Instagram' },
-    { icon: Twitter, href: 'https://twitter.com', label: 'X (Twitter)' },
-    { icon: Youtube, href: 'https://youtube.com', label: 'YouTube' },
-    { icon: Music2, href: 'https://tiktok.com', label: 'TikTok' },
+    { icon: Instagram, label: 'Instagram' },
+    { icon: Youtube, label: 'YouTube' },
+    { icon: Music2, label: 'TikTok' },
   ];
 
   return (
@@ -47,11 +45,11 @@ export function Footer() {
           <div className="flex flex-col items-center md:items-start gap-3">
             <h3 className="text-white font-semibold text-sm">Follow Us</h3>
             <div className="flex items-center gap-2">
-              {socialLinks.map(({ icon: Icon, href, label }) => (
-                <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label}
-                  className="w-9 h-9 rounded-lg bg-surface-800 hover:bg-brand-500 border border-surface-600 hover:border-brand-500 flex items-center justify-center text-neutral-400 hover:text-white transition-all">
+              {socialLinks.map(({ icon: Icon, label }) => (
+                <button key={label} type="button" aria-label={label}
+                  className="w-9 h-9 rounded-lg bg-surface-800 hover:bg-brand-500 border border-surface-600 hover:border-brand-500 flex items-center justify-center text-neutral-400 hover:text-white transition-all cursor-pointer">
                   <Icon size={15} />
-                </a>
+                </button>
               ))}
             </div>
           </div>
