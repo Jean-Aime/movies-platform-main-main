@@ -26,7 +26,7 @@ export function AdminLayout() {
             <div className="w-8 h-8 rounded-lg bg-brand-500 flex items-center justify-center shadow-glow">
               <span className="text-white font-bold text-xs">S</span>
             </div>
-            <span className="text-white font-bold text-sm">StreamVault</span>
+            <span className="text-white font-bold text-sm">Streamoova</span>
           </div>
           <p className="text-neutral-500 text-xs">Admin Panel</p>
         </div>

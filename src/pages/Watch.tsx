@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Play, Pause, Volume2, VolumeX, Maximize, Minimize,
-  SkipForward, SkipBack, Settings, X, Loader2,
+  SkipForward, SkipBack, Settings, X, Loader2, Download,
 } from 'lucide-react';
 import Hls from 'hls.js';
 import { useQuery } from 'convex/react';
@@ -276,14 +276,13 @@ export function Watch() {
       {/* ── Top bar ──────────────────────────────────────────────────── */}
       <div className="flex items-center gap-3 px-4 py-3 bg-gradient-to-b from-black to-transparent absolute top-0 left-0 right-0 z-20 pointer-events-none">
         <div className="pointer-events-auto flex items-center gap-3 w-full">
-          <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-white/80 hover:text-white transition-colors text-sm bg-black/40 hover:bg-black/60 backdrop-blur-sm px-3 py-1.5 rounded-lg">
+          <button onClick={() => navigate(`/movie/${movie.id}`)} className="flex items-center gap-2 text-white/80 hover:text-white transition-colors text-sm bg-black/40 hover:bg-black/60 backdrop-blur-sm px-3 py-1.5 rounded-lg">
             <ArrowLeft size={16} /><span className="hidden sm:inline">Back</span>
           </button>
           <div className="flex-1 min-w-0">
             <p className="text-white font-semibold text-sm truncate">{movie.title}</p>
             {episode && <p className="text-white/50 text-xs truncate">S{episode.season_number} E{episode.episode_number} — {episode.title}</p>}
           </div>
-          <Link to={`/movie/${movie.id}`} className="text-white/60 hover:text-white text-xs bg-black/40 hover:bg-black/60 backdrop-blur-sm px-3 py-1.5 rounded-lg transition-colors">Details</Link>
         </div>
       </div>
 
@@ -492,6 +491,19 @@ export function Watch() {
                           </div>
                         )}
                       </div>
+
+                      {/* Download — only for direct URLs */}
+                      {src?.type === 'direct' && (
+                        <a
+                          href={src.url}
+                          download
+                          onClick={(e) => e.stopPropagation()}
+                          className="p-1.5 text-white hover:text-brand-300 hover:bg-white/10 rounded-lg transition-all"
+                          title="Download"
+                        >
+                          <Download size={18} />
+                        </a>
+                      )}
 
                       {/* Next episode */}
                       {nextEp && (

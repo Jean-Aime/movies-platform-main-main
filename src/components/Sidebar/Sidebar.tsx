@@ -35,7 +35,7 @@ export function Sidebar({ mobile = false, onClose }: { mobile?: boolean; onClose
           <span className="text-white font-bold text-sm">S</span>
         </div>
         <span className={`font-bold text-white text-sm tracking-wide whitespace-nowrap ${mobile ? '' : 'opacity-0 group-hover:opacity-100 transition-opacity duration-200'}`}>
-          StreamVault
+          Streamoova
         </span>
         {mobile && onClose && (
           <button onClick={(e) => { e.preventDefault(); onClose(); }} className="ml-auto text-neutral-400 hover:text-white"><X size={20} /></button>

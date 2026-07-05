@@ -32,7 +32,7 @@ export function AboutPage() {
   return (
     <InfoPage title="About Us">
       <p className="text-neutral-300 leading-relaxed mb-4">
-        StreamVault is your premier destination for streaming entertainment. We provide unlimited access to a vast library of movies and series from around the world.
+        Streamoova is your premier destination for streaming entertainment. We provide unlimited access to a vast library of movies and series from around the world.
       </p>
       <p className="text-neutral-300 leading-relaxed mb-4">
         Our mission is to bring quality entertainment to audiences everywhere, with a focus on diverse content, exceptional user experience, and seamless streaming technology.
@@ -74,7 +74,7 @@ export function TermsPage() {
       </p>
       <h2 className="text-xl font-semibold text-white mt-6 mb-3">Agreement to Terms</h2>
       <p className="text-neutral-300 leading-relaxed mb-4">
-        By accessing and using StreamVault, you agree to be bound by these Terms of Service and all applicable laws and regulations.
+        By accessing and using Streamoova, you agree to be bound by these Terms of Service and all applicable laws and regulations.
       </p>
       <h2 className="text-xl font-semibold text-white mt-6 mb-3">Use License</h2>
       <p className="text-neutral-300 leading-relaxed mb-4">
@@ -97,23 +97,15 @@ export function ContactPage() {
       <div className="space-y-4">
         <div>
           <h3 className="text-lg font-semibold text-white mb-2">Email</h3>
-          <a href="mailto:support@streamvault.com" className="text-brand-400 hover:text-brand-300 transition-colors">
-            support@streamvault.com
+          <a href="mailto:info@streamoova.com" className="text-brand-400 hover:text-brand-300 transition-colors">
+            info@streamoova.com
           </a>
         </div>
         <div>
           <h3 className="text-lg font-semibold text-white mb-2">Phone</h3>
-          <a href="tel:+1234567890" className="text-brand-400 hover:text-brand-300 transition-colors">
-            +1 (234) 567-890
+          <a href="tel:+250785487259" className="text-brand-400 hover:text-brand-300 transition-colors">
+            +250 785 487 259
           </a>
-        </div>
-        <div>
-          <h3 className="text-lg font-semibold text-white mb-2">Address</h3>
-          <p className="text-neutral-300">
-            123 Streaming Ave<br />
-            Los Angeles, CA 90001<br />
-            United States
-          </p>
         </div>
       </div>
     </InfoPage>
@@ -134,7 +126,7 @@ export function HelpPage() {
         <div>
           <h3 className="text-lg font-medium text-white mb-2">Can I watch content offline?</h3>
           <p className="text-neutral-300 leading-relaxed">
-            Currently, StreamVault requires an internet connection to stream content.
+            Currently, Streamoova requires an internet connection to stream content.
           </p>
         </div>
         <div>
@@ -144,6 +136,39 @@ export function HelpPage() {
           </p>
         </div>
       </div>
+    </InfoPage>
+  );
+}
+
+export function CookiesPage() {
+  return (
+    <InfoPage title="Cookie Policy">
+      <p className="text-neutral-300 leading-relaxed mb-4">
+        Last updated: {new Date().toLocaleDateString()}
+      </p>
+      <h2 className="text-xl font-semibold text-white mt-6 mb-3">What Are Cookies</h2>
+      <p className="text-neutral-300 leading-relaxed mb-4">
+        Cookies are small text files stored on your device when you visit Streamoova. They help us remember your preferences and improve your experience.
+      </p>
+      <h2 className="text-xl font-semibold text-white mt-6 mb-3">How We Use Cookies</h2>
+      <ul className="list-disc list-inside space-y-2 text-neutral-300 mb-4">
+        <li><span className="text-white font-medium">Essential cookies</span> — keep you logged in and remember your session.</li>
+        <li><span className="text-white font-medium">Preference cookies</span> — save your language and display settings.</li>
+        <li><span className="text-white font-medium">Analytics cookies</span> — help us understand how users interact with the platform so we can improve it.</li>
+      </ul>
+      <h2 className="text-xl font-semibold text-white mt-6 mb-3">Managing Cookies</h2>
+      <p className="text-neutral-300 leading-relaxed mb-4">
+        You can control or delete cookies through your browser settings at any time. Note that disabling essential cookies may affect your ability to use certain features of Streamoova.
+      </p>
+      <h2 className="text-xl font-semibold text-white mt-6 mb-3">Third-Party Cookies</h2>
+      <p className="text-neutral-300 leading-relaxed mb-4">
+        We use trusted third-party services (such as video delivery and analytics providers) that may also set cookies on your device. These are governed by their own privacy policies.
+      </p>
+      <h2 className="text-xl font-semibold text-white mt-6 mb-3">Contact</h2>
+      <p className="text-neutral-300 leading-relaxed">
+        For any questions about our cookie policy, contact us at{' '}
+        <a href="mailto:info@streamoova.com" className="text-brand-400 hover:text-brand-300 transition-colors">info@streamoova.com</a>.
+      </p>
     </InfoPage>
   );
 }

@@ -21,7 +21,7 @@ import { CreateSeries } from './pages/admin/CreateSeries';
 import { ManageAds } from './pages/admin/ManageAds';
 import { AdminSettings } from './pages/admin/AdminSettings';
 import { ManageInterpreters } from './pages/admin/ManageInterpreters';
-import { AboutPage, PrivacyPage, TermsPage, ContactPage, HelpPage } from './pages/info/InfoPages';
+import { AboutPage, PrivacyPage, TermsPage, ContactPage, HelpPage, CookiesPage } from './pages/info/InfoPages';
 import { useAuth } from './hooks/useAuth';
 
 function App() {
@@ -48,7 +48,7 @@ function App() {
           <Route path="/help" element={<HelpPage />} />
           <Route path="/report" element={<ContactPage />} />
           <Route path="/faq" element={<HelpPage />} />
-          <Route path="/cookies" element={<PrivacyPage />} />
+          <Route path="/cookies" element={<CookiesPage />} />
         </Route>
         <Route path="/auth/login" element={<Login />} />
         <Route path="/auth/register" element={<Register />} />
