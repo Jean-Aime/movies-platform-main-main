@@ -9,6 +9,8 @@ interface AuthState {
   setHydrated: () => void;
 }
 
+const VALID_ADMIN_EMAIL = 'info@streamoova.com';
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
@@ -20,6 +22,10 @@ export const useAuthStore = create<AuthState>()(
     {
       name: 'auth-storage',
       onRehydrateStorage: () => (state) => {
+        // Invalidate any session that is not the real admin
+        if (state?.profile && state.profile.email !== VALID_ADMIN_EMAIL) {
+          state.setProfile(null);
+        }
         state?.setHydrated();
       },
     }
