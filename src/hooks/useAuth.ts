@@ -7,40 +7,26 @@ export function useAuth() {
   const isAuthenticated = !!profile;
 
   const login = async (email: string, password: string) => {
-    // Mock login - accepts any credentials
-    if (email && password) {
-      // Check if admin email
-      const isAdmin = email.toLowerCase().includes('admin') || email === 'admin@streamvault.com';
-      
+    const ADMIN_EMAIL = 'info@streamoova.com';
+    const ADMIN_PASSWORD = '12@Streamoova34?';
+
+    if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
       setProfile({
-        id: 'mock-user-' + Date.now(),
-        email: email,
-        full_name: email.split('@')[0],
+        id: 'admin-001',
+        email: ADMIN_EMAIL,
+        full_name: 'Admin',
         preferred_language: 'en',
-        role: isAdmin ? 'admin' : 'user',
+        role: 'admin',
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       });
       return;
     }
-    throw new Error('Please enter email and password');
+    throw new Error('Invalid email or password.');
   };
 
-  const register = async (email: string, password: string, fullName?: string) => {
-    // Mock registration
-    if (email && password) {
-      setProfile({
-        id: 'mock-user-' + Date.now(),
-        email: email,
-        full_name: fullName || email.split('@')[0],
-        preferred_language: 'en',
-        role: 'user',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      });
-      return;
-    }
-    throw new Error('Please enter email and password');
+  const register = async (_email: string, _password: string, _fullName?: string) => {
+    throw new Error('Registration is not available.');
   };
 
   const logout = async () => {
