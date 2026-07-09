@@ -329,65 +329,58 @@ export function UploadMovie() {
 
         {activeTab === 'video' && form.type === 'movie' && (
           <div className="space-y-4 bg-surface-800 rounded-xl p-6 border border-surface-600">
-
-            {/* Option A: Direct upload to Convex Storage */}
-            <div className="p-4 bg-surface-700 rounded-xl border border-surface-500">
-              <div className="flex items-center gap-2 mb-3">
-                <div className="w-6 h-6 rounded-full bg-brand-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">A</div>
-                <p className="text-white text-sm font-semibold">Upload Video Directly</p>
-                <span className="ml-auto text-xs bg-green-500/20 text-green-400 border border-green-500/30 px-2 py-0.5 rounded-full">Recommended for testing</span>
+            <div className="flex items-start gap-3 p-3 bg-orange-500/10 border border-orange-500/20 rounded-lg">
+              <Info size={14} className="text-orange-400 flex-shrink-0 mt-0.5" />
+              <div>
+                <p className="text-orange-300 text-xs font-semibold mb-0.5">Bunny Stream Connected ✓</p>
+                <p className="text-orange-200/70 text-xs">Library ID: {bunnyLibraryId} · CDN: vz-14b3cf7c-c88.b-cdn.net</p>
               </div>
-              <MediaInput
-                label="Video File (MP4, WebM, MOV — max 50MB)"
-                value={form.bunny_library_id === 'convex' ? form.bunny_video_id : ''}
-                onChange={(url) => {
-                  if (url) {
-                    set('bunny_video_id', url);
-                    set('bunny_library_id', 'convex');
-                  } else {
+            </div>
+
+            {/* Option 1: Upload video file directly */}
+            <div className="p-4 bg-surface-700 rounded-xl border border-surface-500">
+              <p className="text-white text-sm font-semibold mb-1">Upload Video File</p>
+              <p className="text-neutral-500 text-xs mb-3">Select a video file — it will be uploaded to Bunny Stream automatically.</p>
+              <input
+                type="file" accept="video/*"
+                onChange={(e) => {
+                  const f = e.target.files?.[0] ?? null;
+                  setVideoFile(f);
+                  if (f) {
+                    set('bunny_library_id', bunnyLibraryId);
                     set('bunny_video_id', '');
-                    set('bunny_library_id', '');
                   }
                 }}
-                accept="video"
-                placeholder="https://..."
-                preview
+                className="w-full text-sm text-neutral-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-orange-500 file:text-white hover:file:bg-orange-400 file:cursor-pointer cursor-pointer"
               />
+              {videoFile && (
+                <p className="text-orange-400 text-xs mt-2 flex items-center gap-1.5">
+                  📎 {videoFile.name} ({(videoFile.size / (1024 * 1024)).toFixed(1)} MB) — ready to upload
+                </p>
+              )}
             </div>
 
-            {/* Divider */}
             <div className="flex items-center gap-3">
               <div className="flex-1 h-px bg-surface-600" />
-              <span className="text-neutral-500 text-xs font-medium">OR</span>
+              <span className="text-neutral-500 text-xs">OR paste existing Bunny Video ID</span>
               <div className="flex-1 h-px bg-surface-600" />
             </div>
 
-            {/* Option B: Bunny Stream */}
+            {/* Option 2: Paste existing Bunny video ID */}
             <div className="p-4 bg-surface-700 rounded-xl border border-surface-500">
-              <div className="flex items-center gap-2 mb-3">
-                <div className="w-6 h-6 rounded-full bg-orange-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">B</div>
-                <p className="text-white text-sm font-semibold">Bunny Stream</p>
-                <span className="ml-auto text-xs bg-orange-500/20 text-orange-400 border border-orange-500/30 px-2 py-0.5 rounded-full">For production / large files</span>
-              </div>
-              <div className="flex items-start gap-3 p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg mb-4">
-                <Info size={14} className="text-blue-400 flex-shrink-0 mt-0.5" />
-                <p className="text-blue-300 text-xs">Bunny Stream provides HLS adaptive streaming for large video files. Get your Library ID and API Key from <a href="https://dash.bunny.net" target="_blank" rel="noopener noreferrer" className="underline">dash.bunny.net</a>.</p>
-              </div>
-              <div className="space-y-3">
-                <F label="Bunny Library ID" value={form.bunny_library_id === 'convex' ? '' : (form.bunny_library_id || bunnyLibraryId)} onChange={(v) => set('bunny_library_id', v)} placeholder={bunnyLibraryId || '697682'} />
-                <F label="Bunny Video ID (paste existing ID)" value={form.bunny_library_id === 'convex' ? '' : form.bunny_video_id} onChange={(v) => set('bunny_video_id', v)} placeholder="abc123-def456..." />
-                <div>
-                  <label className="block text-sm font-medium text-neutral-300 mb-1.5">Or Upload via Bunny API</label>
-                  <input type="file" accept="video/*" onChange={(e) => setVideoFile(e.target.files?.[0] ?? null)}
-                    className="w-full text-sm text-neutral-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-orange-500 file:text-white hover:file:bg-orange-400 file:cursor-pointer cursor-pointer" />
-                  {videoFile && <p className="text-orange-400 text-xs mt-1.5 flex items-center gap-1">📎 {videoFile.name}</p>}
-                </div>
-                {videoFile && (
-                  <p className="text-green-400 text-xs flex items-center gap-1">✓ API key loaded from environment</p>
-                )}
-              </div>
+              <p className="text-white text-sm font-semibold mb-1">Paste Bunny Video ID</p>
+              <p className="text-neutral-500 text-xs mb-3">Already uploaded to Bunny? Paste the video GUID from your Bunny dashboard.</p>
+              <F
+                label="Video ID (GUID)"
+                value={form.bunny_library_id === 'convex' ? '' : form.bunny_video_id}
+                onChange={(v) => {
+                  set('bunny_video_id', v);
+                  set('bunny_library_id', v ? bunnyLibraryId : '');
+                  if (v) setVideoFile(null);
+                }}
+                placeholder="e.g. a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+              />
             </div>
-
           </div>
         )}
 
