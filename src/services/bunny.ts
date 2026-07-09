@@ -2,8 +2,8 @@ export function getBunnyStreamUrl(libraryId: string, videoId: string): string {
   return `https://iframe.mediadelivery.net/embed/${libraryId}/${videoId}?autoplay=true&responsive=true`;
 }
 
-export function getBunnyHLSUrl(cdnHostname: string, videoId: string): string {
-  const host = cdnHostname || import.meta.env.VITE_BUNNY_CDN_HOSTNAME;
+export function getBunnyHLSUrl(videoId: string): string {
+  const host = import.meta.env.VITE_BUNNY_CDN_HOSTNAME;
   return `https://${host}/${videoId}/playlist.m3u8`;
 }
 

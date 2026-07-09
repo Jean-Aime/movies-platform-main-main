@@ -131,7 +131,7 @@ export function Watch() {
       return () => { video.removeEventListener('loadedmetadata', onMeta); };
     }
 
-    const hlsUrl = getBunnyHLSUrl(src.libraryId, src.videoId);
+    const hlsUrl = getBunnyHLSUrl(src.videoId);
     if (Hls.isSupported()) {
       const hls = new Hls({ enableWorker: true, startLevel: -1, maxBufferLength: 60 });
       hlsRef.current = hls;
