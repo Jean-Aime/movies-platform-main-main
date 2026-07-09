@@ -5,7 +5,6 @@ import { Upload, Film, Tv, CheckCircle, AlertCircle, Info, FileText, Image, Vide
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
-import { createBunnyVideo, uploadVideoToBunny } from '../../services/bunny';
 import { MediaInput } from '../../components/MediaInput/MediaInput';
 
 const GENRES = ['Action', 'Adventure', 'Comedy', 'Drama', 'Horror', 'Thriller', 'Romance', 'Sci-Fi', 'Animation', 'Documentary', 'Fantasy', 'Crime'];
@@ -39,11 +38,8 @@ const defaultForm = {
 export function UploadMovie() {
   const [form, setForm] = useState(defaultForm);
   const [episodes, setEpisodes] = useState<EpisodeDraft[]>([mkEpisode(1, 1)]);
-  const [videoFile, setVideoFile] = useState<File | null>(null);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [status, setStatus] = useState<'idle' | 'uploading' | 'saving' | 'success' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'saving' | 'success' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
-  const [bunnyApiKey] = useState(import.meta.env.VITE_BUNNY_API_KEY ?? '');
   const [bunnyLibraryId] = useState(import.meta.env.VITE_BUNNY_LIBRARY_ID ?? '');
   const [activeTab, setActiveTab] = useState<Tab>('basic');
   const createMovie = useMutation(api.movies.create);
@@ -87,18 +83,11 @@ export function UploadMovie() {
     let videoId = form.bunny_video_id.trim();
     let libraryId = form.bunny_library_id.trim();
 
-    if (form.type === 'movie') {
-      if (libraryId === 'convex') {
-      } else if (videoFile && (libraryId || bunnyLibraryId)) {
-        const libId = libraryId || bunnyLibraryId;
-        setStatus('uploading');
-        const created = await createBunnyVideo(form.title);
-        if (!created) { setStatus('error'); setErrorMsg('Failed to create video on Bunny. Check your connection.'); return; }
-        videoId = created.guid;
-        libraryId = libId;
-        const uploaded = await uploadVideoToBunny(videoId, videoFile, setUploadProgress);
-        if (!uploaded) { setStatus('error'); setErrorMsg('Failed to upload video to Bunny.'); return; }
-      }
+    // Handle bunny:libraryId:guid format if set via MediaInput
+    if (videoId.startsWith('bunny:')) {
+      const parts = videoId.split(':');
+      libraryId = parts[1];
+      videoId = parts[2];
     }
 
     setStatus('saving');
@@ -185,10 +174,6 @@ export function UploadMovie() {
         <div className="mb-4 p-4 bg-surface-700 rounded-xl border border-surface-500">
           <div className="flex items-center justify-between mb-2">
             <span className="text-white text-sm font-medium">Uploading to Bunny Stream...</span>
-            <span className="text-brand-400 text-sm font-bold">{uploadProgress}%</span>
-          </div>
-          <div className="w-full bg-surface-600 rounded-full h-2">
-            <div className="bg-brand-500 h-2 rounded-full transition-all" style={{ width: `${uploadProgress}%` }} />
           </div>
         </div>
       )}
@@ -336,52 +321,41 @@ export function UploadMovie() {
                 <p className="text-orange-200/70 text-xs">Library ID: {bunnyLibraryId} · CDN: vz-14b3cf7c-c88.b-cdn.net</p>
               </div>
             </div>
-
-            {/* Option 1: Upload video file directly */}
-            <div className="p-4 bg-surface-700 rounded-xl border border-surface-500">
-              <p className="text-white text-sm font-semibold mb-1">Upload Video File</p>
-              <p className="text-neutral-500 text-xs mb-3">Select a video file — it will be uploaded to Bunny Stream automatically.</p>
-              <input
-                type="file" accept="video/*"
-                onChange={(e) => {
-                  const f = e.target.files?.[0] ?? null;
-                  setVideoFile(f);
-                  if (f) {
-                    set('bunny_library_id', bunnyLibraryId);
-                    set('bunny_video_id', '');
-                  }
-                }}
-                className="w-full text-sm text-neutral-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-orange-500 file:text-white hover:file:bg-orange-400 file:cursor-pointer cursor-pointer"
-              />
-              {videoFile && (
-                <p className="text-orange-400 text-xs mt-2 flex items-center gap-1.5">
-                  📎 {videoFile.name} ({(videoFile.size / (1024 * 1024)).toFixed(1)} MB) — ready to upload
-                </p>
-              )}
-            </div>
-
+            <MediaInput
+              label="Video File"
+              value={form.bunny_video_id && form.bunny_library_id && form.bunny_library_id !== 'convex'
+                ? `bunny:${form.bunny_library_id}:${form.bunny_video_id}`
+                : form.bunny_video_id
+              }
+              onChange={(val) => {
+                if (!val) { set('bunny_video_id', ''); set('bunny_library_id', ''); return; }
+                if (val.startsWith('bunny:')) {
+                  const parts = val.split(':');
+                  set('bunny_library_id', parts[1]);
+                  set('bunny_video_id', parts[2]);
+                } else {
+                  set('bunny_video_id', val);
+                  set('bunny_library_id', 'convex');
+                }
+              }}
+              accept="video"
+              placeholder="Upload video file"
+            />
             <div className="flex items-center gap-3">
               <div className="flex-1 h-px bg-surface-600" />
               <span className="text-neutral-500 text-xs">OR paste existing Bunny Video ID</span>
               <div className="flex-1 h-px bg-surface-600" />
             </div>
-
-            {/* Option 2: Paste existing Bunny video ID */}
-            <div className="p-4 bg-surface-700 rounded-xl border border-surface-500">
-              <p className="text-white text-sm font-semibold mb-1">Paste Bunny Video ID</p>
-              <p className="text-neutral-500 text-xs mb-3">Already uploaded to Bunny? Paste the video GUID from your Bunny dashboard.</p>
-              <F
-                label="Video ID (GUID)"
-                value={form.bunny_library_id === 'convex' ? '' : form.bunny_video_id}
-                onChange={(v) => {
-                  const guid = v.replace(/.*\/([0-9a-f-]{36}).*/i, '$1').trim();
-                  set('bunny_video_id', guid);
-                  set('bunny_library_id', guid ? bunnyLibraryId : '');
-                  if (guid) setVideoFile(null);
-                }}
-                placeholder="e.g. a1b2c3d4-e5f6-7890-abcd-ef1234567890"
-              />
-            </div>
+            <F
+              label="Bunny Video ID (GUID)"
+              value={form.bunny_video_id.startsWith('bunny:') ? '' : form.bunny_video_id}
+              onChange={(v) => {
+                const guid = v.replace(/.*\/([0-9a-f-]{36}).*/i, '$1').trim();
+                set('bunny_video_id', guid);
+                set('bunny_library_id', guid ? bunnyLibraryId : '');
+              }}
+              placeholder="e.g. a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+            />
           </div>
         )}
 
@@ -465,13 +439,18 @@ export function UploadMovie() {
                             accept="image" placeholder="https://..." preview
                           />
                           <MediaInput
-                            label="Video File (MP4/WebM)"
-                            value={ep.bunny_library_id === 'convex' ? ep.bunny_video_id : ''}
-                            onChange={(url) => updateEpisode(ep.id, url
-                              ? { bunny_video_id: url, bunny_library_id: 'convex' }
-                              : { bunny_video_id: '', bunny_library_id: '' }
-                            )}
-                            accept="video" placeholder="https://..."
+                            label="Video File"
+                            value={ep.bunny_video_id.startsWith('bunny:') ? ep.bunny_video_id : ''}
+                            onChange={(val) => {
+                              if (!val) { updateEpisode(ep.id, { bunny_video_id: '', bunny_library_id: '' }); return; }
+                              if (val.startsWith('bunny:')) {
+                                const parts = val.split(':');
+                                updateEpisode(ep.id, { bunny_video_id: parts[2], bunny_library_id: parts[1] });
+                              } else {
+                                updateEpisode(ep.id, { bunny_video_id: val, bunny_library_id: 'convex' });
+                              }
+                            }}
+                            accept="video" placeholder="Upload or paste URL"
                           />
                         </div>
                       </div>

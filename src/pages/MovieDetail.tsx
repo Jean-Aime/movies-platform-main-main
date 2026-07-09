@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Play, Plus, Check, Star, Clock, Calendar, Globe,
-  ChevronDown, ChevronUp, Share2, BookmarkPlus, BookmarkCheck, ArrowLeft, Download,
+  ChevronDown, ChevronUp, Share2, BookmarkPlus, BookmarkCheck, ArrowLeft,
 } from 'lucide-react';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '@convex/_generated/api';
@@ -298,17 +298,7 @@ export function MovieDetail() {
                 {copied ? 'Copied!' : 'Share'}
               </button>
 
-              {/* Download button — only for direct video URLs */}
-              {movie.type === 'movie' && movie.bunny_library_id === 'convex' && movie.bunny_video_id && (
-                <a
-                  href={movie.bunny_video_id.startsWith('convex:') ? movie.bunny_video_id.slice(7) : movie.bunny_video_id}
-                  download={`${movie.title}.mp4`}
-                  className="flex items-center gap-2 px-4 py-3.5 bg-surface-700 hover:bg-surface-600 border border-surface-500 text-white rounded-xl transition-all text-sm"
-                >
-                  <Download size={15} />
-                  Download
-                </a>
-              )}
+
             </div>
           </div>
         </div>

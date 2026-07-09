@@ -19,6 +19,6 @@ export const useAppStore = create<AppState>()(
       toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
       setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
     }),
-    { name: 'streamvault-app' }
+    { name: 'streamoova-app' }
   )
 );

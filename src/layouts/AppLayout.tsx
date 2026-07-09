@@ -23,7 +23,7 @@ export function AppLayout() {
             <div className="w-7 h-7 rounded-md bg-brand-500 flex items-center justify-center shadow-glow">
               <span className="text-white font-bold text-xs">S</span>
             </div>
-            <span className="text-white font-bold text-sm">StreamVault</span>
+            <span className="text-white font-bold text-sm">Streamoova</span>
           </Link>
           <GlobalSearch />
         </div>

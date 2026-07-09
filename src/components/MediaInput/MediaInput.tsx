@@ -1,6 +1,4 @@
 import { useRef, useState, useEffect } from 'react';
-import { useMutation } from 'convex/react';
-import { api } from '@convex/_generated/api';
 import { Upload, Link2, X, Loader2, ImageIcon, Film, AlertCircle, CheckCircle } from 'lucide-react';
 import { cleanImageUrl } from '../../utils/imageUtils';
 import { uploadToImgBB } from '../../services/imgbb';
@@ -42,8 +40,6 @@ export function MediaInput({
   const [imageLoaded, setImageLoaded] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const uploadStartRef = useRef<number>(0);
-  const generateUploadUrl = useMutation(api.files.generateUploadUrl);
-  const getUploadUrl = useMutation(api.files.getUploadUrl);
 
   // Reset image states when value changes
   useEffect(() => {
@@ -75,9 +71,21 @@ export function MediaInput({
         return;
       }
 
-      // Videos → Convex storage
-      const uploadUrl = await generateUploadUrl();
-      const result = await new Promise<{ storageId: string }>((resolve, reject) => {
+      // Videos → Bunny Stream directly
+      const apiKey = import.meta.env.VITE_BUNNY_API_KEY;
+      const libraryId = import.meta.env.VITE_BUNNY_LIBRARY_ID;
+
+      // Step 1: create video slot directly on Bunny
+      const createRes = await fetch(`https://video.bunnycdn.com/library/${libraryId}/videos`, {
+        method: 'POST',
+        headers: { AccessKey: apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: file.name }),
+      });
+      if (!createRes.ok) throw new Error('Failed to create video on Bunny');
+      const { guid } = await createRes.json();
+
+      // Step 2: upload file directly to Bunny
+      await new Promise<void>((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         xhr.upload.onprogress = (e) => {
           if (e.lengthComputable) {
@@ -86,22 +94,14 @@ export function MediaInput({
             setUploadedMB(e.loaded / (1024 * 1024));
           }
         };
-        xhr.onload = () => {
-          if (xhr.status === 200) {
-            try { resolve(JSON.parse(xhr.responseText)); }
-            catch { reject(new Error('Invalid response from server')); }
-          } else {
-            reject(new Error(`Upload failed (${xhr.status})`));
-          }
-        };
+        xhr.onload = () => xhr.status === 200 ? resolve() : reject(new Error(`Upload failed (${xhr.status})`));
         xhr.onerror = () => reject(new Error('Network error'));
-        xhr.open('POST', uploadUrl);
-        xhr.setRequestHeader('Content-Type', file.type);
+        xhr.open('PUT', `https://video.bunnycdn.com/library/${libraryId}/videos/${guid}`);
+        xhr.setRequestHeader('AccessKey', apiKey);
+        xhr.setRequestHeader('Content-Type', 'application/octet-stream');
         xhr.send(file);
       });
-      const publicUrl = await getUploadUrl({ storageId: result.storageId });
-      if (!publicUrl) throw new Error('Could not get file URL from server');
-      onChange(publicUrl);
+      onChange(`bunny:${libraryId}:${guid}`);
       setMode('url');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed');
@@ -114,8 +114,9 @@ export function MediaInput({
     }
   };
 
-  const isImagePreview = accept === 'image' || (accept === 'any' && value && !value.match(/\.(mp4|webm|mov|m3u8)$/i));
-  const isVideoPreview = accept === 'video';
+  const isBunnyValue = value.startsWith('bunny:');
+  const isImagePreview = !isBunnyValue && (accept === 'image' || (accept === 'any' && value && !value.match(/\.(mp4|webm|mov|m3u8)$/i)));
+  const isVideoPreview = !isBunnyValue && accept === 'video';
 
   return (
     <div className={className}>
@@ -149,7 +150,7 @@ export function MediaInput({
         <div className="relative">
           <input
             type="url"
-            value={value}
+            value={isBunnyValue ? '' : value}
             onChange={(e) => {
               const cleaned = cleanImageUrl(e.target.value);
               onChange(cleaned);
@@ -161,7 +162,7 @@ export function MediaInput({
             placeholder={placeholder ?? 'https://...'}
             className="w-full bg-surface-700 border border-surface-500 rounded-lg px-3 py-2 text-white placeholder-neutral-500 focus:outline-none focus:border-brand-500 text-sm pr-8"
           />
-          {value && (
+          {(value && !isBunnyValue) && (
             <button
               type="button"
               onClick={() => onChange('')}
@@ -235,6 +236,15 @@ export function MediaInput({
         <p className="mt-1 text-xs text-error-400 flex items-center gap-1">
           <X size={11} />{error}
         </p>
+      )}
+
+      {/* Bunny upload success badge */}
+      {isBunnyValue && (
+        <div className="mt-1.5 flex items-center gap-1.5 text-success-400 text-xs">
+          <CheckCircle size={12} />
+          <span>Uploaded to Bunny Stream · {value.split(':')[2]?.slice(0, 8)}…</span>
+          <button type="button" onClick={() => onChange('')} className="ml-auto text-neutral-500 hover:text-white transition-colors"><X size={11} /></button>
+        </div>
       )}
 
       {/* Preview */}

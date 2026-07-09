@@ -10,18 +10,23 @@ export function getBunnyHLSUrl(videoId: string): string {
 }
 
 export async function createBunnyVideo(title: string): Promise<{ guid: string; libraryId: string } | null> {
+  const apiKey = import.meta.env.VITE_BUNNY_API_KEY;
+  const libraryId = import.meta.env.VITE_BUNNY_LIBRARY_ID;
   try {
-    const res = await fetch(`${CONVEX_SITE_URL}/bunny/create`, {
+    const res = await fetch(`https://video.bunnycdn.com/library/${libraryId}/videos`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { AccessKey: apiKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({ title }),
     });
     if (!res.ok) return null;
-    return await res.json();
+    const data = await res.json();
+    return { guid: data.guid, libraryId };
   } catch { return null; }
 }
 
 export async function uploadVideoToBunny(videoId: string, file: File, onProgress?: (pct: number) => void): Promise<boolean> {
+  const libraryId = import.meta.env.VITE_BUNNY_LIBRARY_ID;
+  const apiKey = import.meta.env.VITE_BUNNY_API_KEY;
   return new Promise((resolve) => {
     const xhr = new XMLHttpRequest();
     xhr.upload.addEventListener('progress', (e) => {
@@ -29,7 +34,8 @@ export async function uploadVideoToBunny(videoId: string, file: File, onProgress
     });
     xhr.addEventListener('load', () => resolve(xhr.status === 200));
     xhr.addEventListener('error', () => resolve(false));
-    xhr.open('PUT', `${CONVEX_SITE_URL}/bunny/upload?videoId=${videoId}`);
+    xhr.open('PUT', `https://video.bunnycdn.com/library/${libraryId}/videos/${videoId}`);
+    xhr.setRequestHeader('AccessKey', apiKey);
     xhr.setRequestHeader('Content-Type', 'application/octet-stream');
     xhr.send(file);
   });

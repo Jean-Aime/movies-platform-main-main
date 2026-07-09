@@ -52,7 +52,7 @@ export function Register() {
             <div className="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center shadow-glow">
               <Film size={20} className="text-white" />
             </div>
-            <span className="text-2xl font-bold text-white">StreamVault</span>
+            <span className="text-2xl font-bold text-white">Streamoova</span>
           </div>
           <p className="text-neutral-500 text-sm mt-1">{t.auth.registerSubtitle}</p>
         </div>

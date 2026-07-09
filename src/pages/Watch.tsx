@@ -8,7 +8,7 @@ import Hls from 'hls.js';
 import { useQuery } from 'convex/react';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
-import { getBunnyHLSUrl, getBunnyStreamUrl } from '../services/bunny';
+import { getBunnyStreamUrl } from '../services/bunny';
 import type { Movie, Episode } from '../types';
 import { useWatchHistory } from '../hooks/useWatchlist';
 import { useAuth } from '../hooks/useAuth';
@@ -51,7 +51,6 @@ export function Watch() {
   const [buffering, setBuffering] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(true);
-  const [useIframe, setUseIframe] = useState(false);
   const [videoError, setVideoError] = useState('');
   const [speed, setSpeed] = useState(1);
   const [showSettings, setShowSettings] = useState(false);
@@ -82,18 +81,32 @@ export function Watch() {
   /* ── source resolution ────────────────────────────────────────────── */
   const getSource = useCallback((): VideoSource => {
     const target = episode ?? movie;
-    if (!target?.bunny_video_id || !target.bunny_library_id) return null;
-    if (target.bunny_library_id === 'convex') {
-      const url = target.bunny_video_id.startsWith('convex:') ? target.bunny_video_id.slice(7) : target.bunny_video_id;
-      return { type: 'direct', url };
+    if (!target?.bunny_video_id) return null;
+
+    const vid = target.bunny_video_id;
+    const lib = target.bunny_library_id ?? '';
+
+    // Format: bunny:libraryId:guid (from MediaInput upload)
+    if (vid.startsWith('bunny:')) {
+      const parts = vid.split(':');
+      return { type: 'bunny', libraryId: parts[1], videoId: parts[2] };
     }
-    return { type: 'bunny', videoId: target.bunny_video_id, libraryId: target.bunny_library_id };
+    // Format: convex storage URL
+    if (lib === 'convex') {
+      return { type: 'direct', url: vid.startsWith('convex:') ? vid.slice(7) : vid };
+    }
+    // Normalize full Bunny player URL → extract libraryId + guid
+    const urlMatch = vid.match(/\/play\/(\d+)\/([0-9a-f-]{36})/i);
+    if (urlMatch) return { type: 'bunny', libraryId: urlMatch[1], videoId: urlMatch[2] };
+    // Plain GUID with known libraryId
+    const guidMatch = vid.match(/([0-9a-f-]{36})/i);
+    if (guidMatch && lib) return { type: 'bunny', libraryId: lib, videoId: guidMatch[1] };
+    return null;
   }, [movie, episode]);
 
   /* ── reset on source change ───────────────────────────────────────── */
   const sourceKey = `${id}-${epId}`;
   useEffect(() => {
-    setUseIframe(false);
     setVideoError('');
     setCurrentTime(0);
     setDuration(0);
@@ -102,11 +115,11 @@ export function Watch() {
     setShowSettings(false);
   }, [sourceKey]);
 
-  /* ── video setup ──────────────────────────────────────────────────── */
+  /* ── video setup — only for direct sources ───────────────────────── */
   useEffect(() => {
-    if (loading || useIframe) return;
+    if (loading) return;
     const src = getSource();
-    if (!src) return;
+    if (!src || src.type !== 'direct') return;
     const video = videoRef.current;
     if (!video) return;
 
@@ -119,35 +132,16 @@ export function Watch() {
       video.play().catch(() => {});
     };
 
-    if (src.type === 'direct') {
-      video.src = src.url;
-      video.load();
-      video.addEventListener('loadedmetadata', onMeta, { once: true });
-      video.addEventListener('error', () => {
-        const code = video.error?.code ?? 0;
-        const msgs: Record<number, string> = { 1: 'Aborted', 2: 'Network error', 3: 'Decode error', 4: 'Format not supported' };
-        setVideoError(msgs[code] ?? 'Playback error');
-      }, { once: true });
-      return () => { video.removeEventListener('loadedmetadata', onMeta); };
-    }
-
-    const hlsUrl = getBunnyHLSUrl(src.videoId);
-    if (Hls.isSupported()) {
-      const hls = new Hls({ enableWorker: true, startLevel: -1, maxBufferLength: 60 });
-      hlsRef.current = hls;
-      hls.loadSource(hlsUrl);
-      hls.attachMedia(video);
-      hls.on(Hls.Events.MANIFEST_PARSED, onMeta);
-      hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) setUseIframe(true); });
-      return () => { hls.destroy(); hlsRef.current = null; };
-    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-      video.src = hlsUrl;
-      video.addEventListener('loadedmetadata', onMeta, { once: true });
-    } else {
-      setUseIframe(true);
-    }
-    return () => { hlsRef.current?.destroy(); hlsRef.current = null; };
-  }, [sourceKey, loading, useIframe, savedProgress]);
+    video.src = src.url;
+    video.load();
+    video.addEventListener('loadedmetadata', onMeta, { once: true });
+    video.addEventListener('error', () => {
+      const code = video.error?.code ?? 0;
+      const msgs: Record<number, string> = { 1: 'Aborted', 2: 'Network error', 3: 'Decode error', 4: 'Format not supported' };
+      setVideoError(msgs[code] ?? 'Playback error');
+    }, { once: true });
+    return () => { video.removeEventListener('loadedmetadata', onMeta); };
+  }, [sourceKey, loading, savedProgress]);
 
   /* ── apply speed ──────────────────────────────────────────────────── */
   useEffect(() => {
@@ -251,6 +245,7 @@ export function Watch() {
   /* ── derived ──────────────────────────────────────────────────────── */
   const src = getSource();
   const hasVideo = !!src;
+  const isBunny = src?.type === 'bunny';
   const iframeUrl = src?.type === 'bunny' ? getBunnyStreamUrl(src.libraryId, src.videoId) : null;
   const pct = duration > 0 ? (currentTime / duration) * 100 : 0;
   const buffPct = duration > 0 ? (buffered / duration) * 100 : 0;
@@ -315,6 +310,27 @@ export function Watch() {
             </div>
           )}
 
+          {/* ── Bunny iframe — always used for Bunny sources ─────────── */}
+          {isBunny && iframeUrl && (
+            <>
+              <iframe src={iframeUrl} className="absolute inset-0 w-full h-full border-none"
+                allow="autoplay; fullscreen; picture-in-picture" title={movie.title} />
+              {/* Floating download button over iframe */}
+              {import.meta.env.VITE_BUNNY_CDN_HOSTNAME && src?.type === 'bunny' && (
+                <a
+                  href={`https://${import.meta.env.VITE_BUNNY_CDN_HOSTNAME}/${src.videoId}/play_720p.mp4`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="absolute bottom-4 right-4 z-10 flex items-center gap-2 px-3 py-2 bg-black/70 hover:bg-black/90 backdrop-blur-sm text-white text-xs font-medium rounded-lg transition-all border border-white/10 hover:border-white/30"
+                  title="Download 720p"
+                >
+                  <Download size={14} />Download
+                </a>
+              )}
+            </>
+          )}
+
           {/* ── Video error ──────────────────────────────────────────── */}
           {hasVideo && videoError && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/90 z-20 px-8 text-center">
@@ -324,7 +340,7 @@ export function Watch() {
               <p className="text-white font-semibold text-lg">Playback Error</p>
               <p className="text-neutral-400 text-sm">{videoError}</p>
               {iframeUrl && (
-                <button onClick={() => { setVideoError(''); setUseIframe(true); }}
+                <button onClick={() => setVideoError('')}
                   className="px-5 py-2.5 bg-brand-500 hover:bg-brand-400 text-white text-sm font-bold rounded-xl">
                   Try Embedded Player
                 </button>
@@ -332,14 +348,8 @@ export function Watch() {
             </div>
           )}
 
-          {/* ── Bunny iframe ─────────────────────────────────────────── */}
-          {hasVideo && useIframe && !videoError && iframeUrl && (
-            <iframe src={iframeUrl} className="absolute inset-0 w-full h-full border-none"
-              allow="autoplay; fullscreen; picture-in-picture" allowFullScreen title={movie.title} />
-          )}
-
-          {/* ── Native player ───────────────────────────────────────── */}
-          {hasVideo && !useIframe && !videoError && (
+          {/* ── Native player — only for direct sources ─────────────── */}
+          {hasVideo && !isBunny && !videoError && (
             <>
               <video
                 ref={videoRef}
@@ -359,7 +369,6 @@ export function Watch() {
                 onCanPlay={() => setBuffering(false)}
                 onError={(e) => {
                   const v = e.currentTarget;
-                  if (src?.type === 'bunny') { setUseIframe(true); return; }
                   const msgs: Record<number, string> = { 1: 'Playback was aborted.', 2: 'Network error.', 3: 'Video decoding failed.', 4: 'Format not supported by your browser.' };
                   setVideoError(msgs[v.error?.code ?? 0] ?? 'Unknown error');
                 }}
@@ -492,8 +501,8 @@ export function Watch() {
                         )}
                       </div>
 
-                      {/* Download — only for direct URLs */}
-                      {src?.type === 'direct' && (
+                      {/* Download — direct URLs or Bunny CDN */}
+                      {src?.type === 'direct' ? (
                         <a
                           href={src.url}
                           download
@@ -503,7 +512,19 @@ export function Watch() {
                         >
                           <Download size={18} />
                         </a>
-                      )}
+                      ) : src?.type === 'bunny' && import.meta.env.VITE_BUNNY_CDN_HOSTNAME ? (
+                        <a
+                          href={`https://${import.meta.env.VITE_BUNNY_CDN_HOSTNAME}/${src.videoId}/play_720p.mp4`}
+                          download
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="p-1.5 text-white hover:text-brand-300 hover:bg-white/10 rounded-lg transition-all"
+                          title="Download 720p"
+                        >
+                          <Download size={18} />
+                        </a>
+                      ) : null}
 
                       {/* Next episode */}
                       {nextEp && (
