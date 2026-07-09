@@ -89,14 +89,14 @@ export function UploadMovie() {
 
     if (form.type === 'movie') {
       if (libraryId === 'convex') {
-      } else if (videoFile && bunnyApiKey && (libraryId || bunnyLibraryId)) {
+      } else if (videoFile && (libraryId || bunnyLibraryId)) {
         const libId = libraryId || bunnyLibraryId;
         setStatus('uploading');
-        const created = await createBunnyVideo(bunnyApiKey, libId, form.title);
-        if (!created) { setStatus('error'); setErrorMsg('Failed to create Bunny video.'); return; }
+        const created = await createBunnyVideo(form.title);
+        if (!created) { setStatus('error'); setErrorMsg('Failed to create video on Bunny. Check your connection.'); return; }
         videoId = created.guid;
         libraryId = libId;
-        const uploaded = await uploadVideoToBunny(bunnyApiKey, libId, videoId, videoFile, setUploadProgress);
+        const uploaded = await uploadVideoToBunny(videoId, videoFile, setUploadProgress);
         if (!uploaded) { setStatus('error'); setErrorMsg('Failed to upload video to Bunny.'); return; }
       }
     }
@@ -374,9 +374,10 @@ export function UploadMovie() {
                 label="Video ID (GUID)"
                 value={form.bunny_library_id === 'convex' ? '' : form.bunny_video_id}
                 onChange={(v) => {
-                  set('bunny_video_id', v);
-                  set('bunny_library_id', v ? bunnyLibraryId : '');
-                  if (v) setVideoFile(null);
+                  const guid = v.replace(/.*\/([0-9a-f-]{36}).*/i, '$1').trim();
+                  set('bunny_video_id', guid);
+                  set('bunny_library_id', guid ? bunnyLibraryId : '');
+                  if (guid) setVideoFile(null);
                 }}
                 placeholder="e.g. a1b2c3d4-e5f6-7890-abcd-ef1234567890"
               />

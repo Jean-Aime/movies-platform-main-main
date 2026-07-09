@@ -492,8 +492,18 @@ export function ManageMovies() {
                       <span className="w-5 h-5 rounded-full bg-orange-500 flex items-center justify-center text-white text-xs font-bold">B</span>
                       Bunny Stream IDs
                     </p>
-                    <Field label="Bunny Library ID" value={editForm.bunny_library_id === 'convex' ? '' : editForm.bunny_library_id} onChange={(v) => setField('bunny_library_id', v)} placeholder="123456" />
-                    <Field label="Bunny Video ID" value={editForm.bunny_library_id === 'convex' ? '' : editForm.bunny_video_id} onChange={(v) => setField('bunny_video_id', v)} placeholder="abc123..." />
+                    <Field label="Bunny Library ID" value={editForm.bunny_library_id === 'convex' ? '' : editForm.bunny_library_id} onChange={(v) => setField('bunny_library_id', v)} placeholder="697682" helpText="Your Bunny library ID" />
+                    <Field
+                      label="Bunny Video ID (GUID only)"
+                      value={editForm.bunny_library_id === 'convex' ? '' : editForm.bunny_video_id}
+                      onChange={(v) => {
+                        // Strip full URLs — keep only the GUID
+                        const guid = v.replace(/.*\/([0-9a-f-]{36}).*/i, '$1').trim();
+                        setField('bunny_video_id', guid);
+                      }}
+                      placeholder="e.g. 7e80421e-03b7-447b-a7d4-a69a549a1f63"
+                      helpText="Paste the GUID from Bunny dashboard — URLs will be stripped automatically"
+                    />
                   </div>
                 </>
               )}
