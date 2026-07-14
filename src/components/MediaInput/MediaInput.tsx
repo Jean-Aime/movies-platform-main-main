@@ -20,7 +20,7 @@ const ACCEPT_MAP: Record<MediaType, string> = {
   any: 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm',
 };
 
-const MAX_VIDEO_MB = 1024; // 1 GB for videos
+const MAX_VIDEO_MB = Infinity; // no size limit for videos
 const MAX_IMAGE_MB = 10;  // 10 MB for images
 
 function getMaxMB(accept: MediaType) {
@@ -50,7 +50,7 @@ export function MediaInput({
   const handleFile = async (file: File) => {
     if (!file) return;
     const maxMB = getMaxMB(accept);
-    if (file.size > maxMB * 1024 * 1024) {
+    if (file.size > maxMB * 1024 * 1024 && maxMB !== Infinity) {
       setError(`File too large. Max ${maxMB >= 1024 ? `${maxMB / 1024}GB` : `${maxMB}MB`}.`);
       return;
     }
@@ -211,7 +211,7 @@ export function MediaInput({
                   {accept === 'image'
                     ? 'JPEG, PNG, WebP, GIF · Max 10 MB'
                     : accept === 'video'
-                    ? 'MP4, WebM, MOV · Max 1 GB'
+                    ? 'MP4, WebM, MOV · No size limit'
                     : 'Images (10MB) or Videos (1GB)'
                   }
                 </p>
