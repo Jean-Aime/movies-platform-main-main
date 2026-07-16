@@ -90,7 +90,7 @@ export function MediaInput({
           chunkSize: 50 * 1024 * 1024, // 50MB chunks
           headers: {
             AuthorizationSignature: apiKey,
-            AuthorizationExpire: '0',
+            AuthorizationExpire: String(Math.floor(Date.now() / 1000) + 86400),
             VideoId: guid,
             LibraryId: libraryId,
           },
