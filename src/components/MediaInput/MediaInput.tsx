@@ -1,6 +1,5 @@
 import { useRef, useState, useEffect } from 'react';
 import { Upload, Link2, X, Loader2, ImageIcon, Film, AlertCircle, CheckCircle } from 'lucide-react';
-import * as tus from 'tus-js-client';
 import { cleanImageUrl } from '../../utils/imageUtils';
 import { uploadToImgBB } from '../../services/imgbb';
 type MediaType = 'image' | 'video' | 'any';
@@ -69,7 +68,7 @@ export function MediaInput({
         return;
       }
 
-      // Videos → Bunny Stream via TUS chunked upload (supports any file size)
+      // Videos → Bunny Stream via direct PUT (no size limit)
       const apiKey = import.meta.env.VITE_BUNNY_API_KEY;
       const libraryId = import.meta.env.VITE_BUNNY_LIBRARY_ID;
 
@@ -82,28 +81,23 @@ export function MediaInput({
       if (!createRes.ok) throw new Error('Failed to create video on Bunny');
       const { guid } = await createRes.json();
 
-      // Step 2: TUS chunked upload — handles any size, resumable
+      // Step 2: stream upload directly to Bunny via XHR (progress tracking)
       await new Promise<void>((resolve, reject) => {
-        const upload = new tus.Upload(file, {
-          endpoint: 'https://video.bunnycdn.com/tusupload',
-          retryDelays: [0, 3000, 5000, 10000, 20000],
-          chunkSize: 50 * 1024 * 1024, // 50MB chunks
-          headers: {
-            AuthorizationSignature: apiKey,
-            AuthorizationExpire: String(Math.floor(Date.now() / 1000) + 86400),
-            VideoId: guid,
-            LibraryId: libraryId,
-          },
-          metadata: { filetype: file.type, title: file.name },
-          onProgress: (bytesUploaded, bytesTotal) => {
-            const pct = Math.round((bytesUploaded / bytesTotal) * 100);
-            setProgress(pct);
-            setUploadedMB(bytesUploaded / (1024 * 1024));
-          },
-          onSuccess: () => resolve(),
-          onError: (err) => reject(err),
-        });
-        upload.start();
+        const xhr = new XMLHttpRequest();
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable) {
+            setProgress(Math.round((e.loaded / e.total) * 100));
+            setUploadedMB(e.loaded / (1024 * 1024));
+          }
+        };
+        xhr.onload = () => xhr.status === 200 ? resolve() : reject(new Error(`Upload failed (${xhr.status})`));
+        xhr.onerror = () => reject(new Error('Network error — check your connection'));
+        xhr.ontimeout = () => reject(new Error('Upload timed out'));
+        xhr.open('PUT', `https://video.bunnycdn.com/library/${libraryId}/videos/${guid}`);
+        xhr.setRequestHeader('AccessKey', apiKey);
+        xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+        xhr.timeout = 0; // no timeout — large files need time
+        xhr.send(file);
       });
 
       onChange(`bunny:${libraryId}:${guid}`);
