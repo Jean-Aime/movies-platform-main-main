@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect } from 'react';
 import { Upload, Link2, X, Loader2, ImageIcon, Film, AlertCircle, CheckCircle } from 'lucide-react';
+import * as tus from 'tus-js-client';
 import { cleanImageUrl } from '../../utils/imageUtils';
 import { uploadToImgBB } from '../../services/imgbb';
 type MediaType = 'image' | 'video' | 'any';
@@ -20,12 +21,7 @@ const ACCEPT_MAP: Record<MediaType, string> = {
   any: 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm',
 };
 
-const MAX_VIDEO_MB = Infinity; // no size limit for videos
-const MAX_IMAGE_MB = 10;  // 10 MB for images
-
-function getMaxMB(accept: MediaType) {
-  return accept === 'video' ? MAX_VIDEO_MB : MAX_IMAGE_MB;
-}
+const MAX_IMAGE_MB = 10;
 
 export function MediaInput({
   label, value, onChange, accept = 'image', placeholder, preview = false, className,
@@ -49,11 +45,13 @@ export function MediaInput({
 
   const handleFile = async (file: File) => {
     if (!file) return;
-    const maxMB = getMaxMB(accept);
-    if (file.size > maxMB * 1024 * 1024 && maxMB !== Infinity) {
-      setError(`File too large. Max ${maxMB >= 1024 ? `${maxMB / 1024}GB` : `${maxMB}MB`}.`);
+
+    // Images: 10MB limit
+    if (accept === 'image' && file.size > MAX_IMAGE_MB * 1024 * 1024) {
+      setError(`File too large. Max ${MAX_IMAGE_MB}MB.`);
       return;
     }
+
     setError('');
     setUploading(true);
     setProgress(0);
@@ -71,11 +69,11 @@ export function MediaInput({
         return;
       }
 
-      // Videos → Bunny Stream directly
+      // Videos → Bunny Stream via TUS chunked upload (supports any file size)
       const apiKey = import.meta.env.VITE_BUNNY_API_KEY;
       const libraryId = import.meta.env.VITE_BUNNY_LIBRARY_ID;
 
-      // Step 1: create video slot directly on Bunny
+      // Step 1: create video slot to get GUID
       const createRes = await fetch(`https://video.bunnycdn.com/library/${libraryId}/videos`, {
         method: 'POST',
         headers: { AccessKey: apiKey, 'Content-Type': 'application/json' },
@@ -84,23 +82,30 @@ export function MediaInput({
       if (!createRes.ok) throw new Error('Failed to create video on Bunny');
       const { guid } = await createRes.json();
 
-      // Step 2: upload file directly to Bunny
+      // Step 2: TUS chunked upload — handles any size, resumable
       await new Promise<void>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable) {
-            const pct = Math.round((e.loaded / e.total) * 100);
+        const upload = new tus.Upload(file, {
+          endpoint: 'https://video.bunnycdn.com/tusupload',
+          retryDelays: [0, 3000, 5000, 10000, 20000],
+          chunkSize: 50 * 1024 * 1024, // 50MB chunks
+          headers: {
+            AuthorizationSignature: apiKey,
+            AuthorizationExpire: '0',
+            VideoId: guid,
+            LibraryId: libraryId,
+          },
+          metadata: { filetype: file.type, title: file.name },
+          onProgress: (bytesUploaded, bytesTotal) => {
+            const pct = Math.round((bytesUploaded / bytesTotal) * 100);
             setProgress(pct);
-            setUploadedMB(e.loaded / (1024 * 1024));
-          }
-        };
-        xhr.onload = () => xhr.status === 200 ? resolve() : reject(new Error(`Upload failed (${xhr.status})`));
-        xhr.onerror = () => reject(new Error('Network error'));
-        xhr.open('PUT', `https://video.bunnycdn.com/library/${libraryId}/videos/${guid}`);
-        xhr.setRequestHeader('AccessKey', apiKey);
-        xhr.setRequestHeader('Content-Type', 'application/octet-stream');
-        xhr.send(file);
+            setUploadedMB(bytesUploaded / (1024 * 1024));
+          },
+          onSuccess: () => resolve(),
+          onError: (err) => reject(err),
+        });
+        upload.start();
       });
+
       onChange(`bunny:${libraryId}:${guid}`);
       setMode('url');
     } catch (err) {
