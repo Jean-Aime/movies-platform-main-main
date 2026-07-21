@@ -83,24 +83,32 @@ export function Watch() {
     const target = episode ?? movie;
     if (!target?.bunny_video_id) return null;
 
-    const vid = target.bunny_video_id;
-    const lib = target.bunny_library_id ?? '';
+    let vid = target.bunny_video_id.trim();
+    let lib = (target.bunny_library_id ?? '').trim();
 
-    // Format: bunny:libraryId:guid (from MediaInput upload)
+    // bunny:libraryId:guid — stored raw (old records) or passed directly
     if (vid.startsWith('bunny:')) {
       const parts = vid.split(':');
-      return { type: 'bunny', libraryId: parts[1], videoId: parts[2] };
+      lib = parts[1] ?? lib;
+      vid = parts[2] ?? '';
     }
-    // Format: convex storage URL
+
+    if (!vid) return null;
+
+    // Convex direct storage URL
     if (lib === 'convex') {
       return { type: 'direct', url: vid.startsWith('convex:') ? vid.slice(7) : vid };
     }
-    // Normalize full Bunny player URL → extract libraryId + guid
+
+    // Full Bunny player URL — extract libraryId + guid
     const urlMatch = vid.match(/\/play\/(\d+)\/([0-9a-f-]{36})/i);
     if (urlMatch) return { type: 'bunny', libraryId: urlMatch[1], videoId: urlMatch[2] };
-    // Plain GUID with known libraryId
-    const guidMatch = vid.match(/([0-9a-f-]{36})/i);
-    if (guidMatch && lib) return { type: 'bunny', libraryId: lib, videoId: guidMatch[1] };
+
+    // Plain GUID — use lib from DB, fallback to env var
+    const guidMatch = vid.match(/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
+    const resolvedLib = lib || import.meta.env.VITE_BUNNY_LIBRARY_ID;
+    if (guidMatch && resolvedLib) return { type: 'bunny', libraryId: resolvedLib, videoId: guidMatch[1] };
+
     return null;
   }, [movie, episode]);
 

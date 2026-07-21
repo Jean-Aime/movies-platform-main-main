@@ -440,7 +440,10 @@ export function UploadMovie() {
                           />
                           <MediaInput
                             label="Video File"
-                            value={ep.bunny_video_id.startsWith('bunny:') ? ep.bunny_video_id : ''}
+                            value={ep.bunny_video_id && ep.bunny_library_id
+                              ? `bunny:${ep.bunny_library_id}:${ep.bunny_video_id}`
+                              : ep.bunny_video_id
+                            }
                             onChange={(val) => {
                               if (!val) { updateEpisode(ep.id, { bunny_video_id: '', bunny_library_id: '' }); return; }
                               if (val.startsWith('bunny:')) {
