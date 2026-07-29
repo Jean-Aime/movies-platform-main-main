@@ -4,11 +4,13 @@ import { Menu } from 'lucide-react';
 import { Sidebar } from '../components/Sidebar/Sidebar';
 import { GlobalSearch } from '../components/GlobalSearch/GlobalSearch';
 import { Footer } from '../components/Footer/Footer';
+import { ScrollToTop } from '../components/ScrollToTop';
 
 export function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   return (
     <div className="flex h-screen bg-surface-900 overflow-hidden">
+      <ScrollToTop />
       <div className="hidden md:flex flex-shrink-0"><Sidebar /></div>
       {mobileOpen && <div className="fixed inset-0 z-40 bg-black/70 md:hidden" onClick={() => setMobileOpen(false)} />}
       <div className={`fixed inset-y-0 left-0 z-50 md:hidden transform transition-transform duration-300 ease-in-out ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>

@@ -1,4 +1,4 @@
-import { Film, Tv, Users, Eye, TrendingUp, Upload, Plus } from 'lucide-react';
+import { Film, Tv, Users, Eye, TrendingUp, Upload, Plus, BarChart2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useQuery } from 'convex/react';
 import { api } from '@convex/_generated/api';
@@ -6,7 +6,7 @@ import { api } from '@convex/_generated/api';
 export function AdminDashboard() {
   const statsRaw = useQuery(api.movies.adminStats);
   const loading = statsRaw === undefined;
-  const stats = statsRaw ?? { movies: 0, series: 0, users: 0, views: 0, recent: [] };
+  const stats = statsRaw ?? { movies: 0, series: 0, users: 0, views: 0, genreViews: [], recent: [] };
 
   const statCards = [
     { label: 'Total Movies', value: stats.movies, icon: Film, color: 'text-brand-400', bg: 'bg-brand-500/10' },
@@ -49,6 +49,47 @@ export function AdminDashboard() {
             <div><p className="text-white font-semibold">{label}</p><p className="text-neutral-500 text-sm">{desc}</p></div>
           </Link>
         ))}
+      </div>
+
+      <div className="bg-surface-800 rounded-xl border border-surface-600 mb-8">
+        <div className="p-5 border-b border-surface-600 flex items-center gap-2">
+          <BarChart2 size={18} className="text-brand-400" />
+          <h2 className="text-white font-semibold">Views by Category</h2>
+        </div>
+        <div className="p-5">
+          {loading ? (
+            <div className="space-y-3">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="space-y-1.5">
+                  <div className="h-3 rounded skeleton w-1/4" />
+                  <div className="h-2.5 rounded-full skeleton" />
+                </div>
+              ))}
+            </div>
+          ) : stats.genreViews.length === 0 ? (
+            <p className="text-neutral-500 text-sm text-center py-4">No views recorded yet.</p>
+          ) : (
+            <div className="space-y-3">
+              {stats.genreViews.map(({ genre, views }) => {
+                const pct = stats.views > 0 ? Math.round((views / stats.views) * 100) : 0;
+                return (
+                  <div key={genre}>
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-neutral-300 text-sm font-medium">{genre}</span>
+                      <span className="text-neutral-400 text-xs">{views.toLocaleString()} views · {pct}%</span>
+                    </div>
+                    <div className="h-2 bg-surface-600 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-brand-500 rounded-full transition-all duration-500"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="bg-surface-800 rounded-xl border border-surface-600">

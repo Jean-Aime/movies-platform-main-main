@@ -223,6 +223,23 @@ export function Watch() {
     if (v && isFinite(v.duration)) v.currentTime = Math.max(0, Math.min(v.duration, v.currentTime + secs));
   }, []);
 
+  const handleDownload = useCallback(() => {
+    const s = getSource();
+    if (!s) return;
+    let url = '';
+    if (s.type === 'direct') {
+      const a = document.createElement('a');
+      a.href = s.url;
+      a.download = `${movie?.title ?? 'video'}.mp4`;
+      a.click();
+      return;
+    }
+    if (s.type === 'bunny' && import.meta.env.VITE_BUNNY_CDN_HOSTNAME) {
+      url = `https://${import.meta.env.VITE_BUNNY_CDN_HOSTNAME}/${s.videoId}/play_720p.mp4`;
+    }
+    if (url) window.open(url, '_blank');
+  }, [getSource, movie]);
+
   const adjustVolume = useCallback((delta: number) => {
     const v = videoRef.current;
     if (!v) return;
@@ -323,18 +340,14 @@ export function Watch() {
             <>
               <iframe src={iframeUrl} className="absolute inset-0 w-full h-full border-none"
                 allow="autoplay; fullscreen; picture-in-picture" title={movie.title} />
-              {/* Floating download button over iframe */}
-              {import.meta.env.VITE_BUNNY_CDN_HOSTNAME && src?.type === 'bunny' && (
-                <a
-                  href={`https://${import.meta.env.VITE_BUNNY_CDN_HOSTNAME}/${src.videoId}/play_720p.mp4`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => e.stopPropagation()}
-                  className="absolute bottom-4 right-4 z-10 flex items-center gap-2 px-3 py-2 bg-black/70 hover:bg-black/90 backdrop-blur-sm text-white text-xs font-medium rounded-lg transition-all border border-white/10 hover:border-white/30"
-                  title="Download 720p"
+              {/* Floating download button removed — now in settings menu */}
+              {import.meta.env.VITE_BUNNY_CDN_HOSTNAME && (
+                <button
+                  onClick={handleDownload}
+                  className="absolute bottom-16 right-4 z-10 flex items-center gap-2 px-3 py-2 bg-black/80 hover:bg-black backdrop-blur-sm text-white text-xs font-medium rounded-lg transition-all border border-white/20 hover:border-white/50"
                 >
                   <Download size={14} />Download
-                </a>
+                </button>
               )}
             </>
           )}
@@ -505,34 +518,19 @@ export function Watch() {
                                 <Minimize size={13} />Picture in Picture
                               </button>
                             </div>
+                            {/* Download */}
+                            {(src?.type === 'direct' || (src?.type === 'bunny' && import.meta.env.VITE_BUNNY_CDN_HOSTNAME)) && (
+                              <div className="border-t border-white/10 mt-2 pt-2 px-3">
+                                <button
+                                  onClick={() => { setShowSettings(false); handleDownload(); }}
+                                  className="w-full text-left text-neutral-300 hover:text-white text-xs py-1.5 px-2 rounded-lg hover:bg-white/10 transition-all flex items-center gap-2">
+                                  <Download size={13} />Download
+                                </button>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
-
-                      {/* Download — direct URLs or Bunny CDN */}
-                      {src?.type === 'direct' ? (
-                        <a
-                          href={src.url}
-                          download
-                          onClick={(e) => e.stopPropagation()}
-                          className="p-1.5 text-white hover:text-brand-300 hover:bg-white/10 rounded-lg transition-all"
-                          title="Download"
-                        >
-                          <Download size={18} />
-                        </a>
-                      ) : src?.type === 'bunny' && import.meta.env.VITE_BUNNY_CDN_HOSTNAME ? (
-                        <a
-                          href={`https://${import.meta.env.VITE_BUNNY_CDN_HOSTNAME}/${src.videoId}/play_720p.mp4`}
-                          download
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="p-1.5 text-white hover:text-brand-300 hover:bg-white/10 rounded-lg transition-all"
-                          title="Download 720p"
-                        >
-                          <Download size={18} />
-                        </a>
-                      ) : null}
 
                       {/* Next episode */}
                       {nextEp && (

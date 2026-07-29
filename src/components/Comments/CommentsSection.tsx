@@ -11,6 +11,7 @@ type CommentsSectionProps = {
 
 export function CommentsSection({ movieId }: CommentsSectionProps) {
   const [newComment, setNewComment] = useState('');
+  const [guestName, setGuestName] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editContent, setEditContent] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -34,11 +35,18 @@ export function CommentsSection({ movieId }: CommentsSectionProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newComment.trim() || submitting) return;
-    
+    if (!isAuthenticated && !guestName.trim()) return;
+
     setSubmitting(true);
     try {
-      await createComment({ movie_id: movieId, content: newComment.trim(), userId });
+      await createComment({
+        movie_id: movieId,
+        content: newComment.trim(),
+        userId,
+        guest_name: isAuthenticated ? undefined : guestName.trim(),
+      });
       setNewComment('');
+      if (!isAuthenticated) setGuestName('');
     } catch (error) {
       console.error('Failed to post comment:', error);
     } finally {
@@ -132,48 +140,48 @@ export function CommentsSection({ movieId }: CommentsSectionProps) {
       </div>
 
       {/* New Comment Form */}
-      {isAuthenticated ? (
-        <form onSubmit={handleSubmit} className="p-6 border-b border-surface-600">
-          <div className="flex gap-3">
-            <div className="w-10 h-10 rounded-full bg-surface-700 flex items-center justify-center flex-shrink-0">
-              {profile?.avatar_url ? (
-                <img src={profile.avatar_url} alt="" className="w-full h-full rounded-full object-cover" />
-              ) : (
-                <User size={18} className="text-neutral-500" />
-              )}
-            </div>
-            <div className="flex-1">
-              <textarea
-                value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
-                placeholder="Write a comment..."
-                rows={3}
-                maxLength={1000}
-                className="w-full bg-surface-700 border border-surface-500 rounded-lg px-4 py-3 text-white placeholder-neutral-500 focus:outline-none focus:border-brand-500 text-sm resize-none"
+      <form onSubmit={handleSubmit} className="p-6 border-b border-surface-600">
+        <div className="flex gap-3">
+          <div className="w-10 h-10 rounded-full bg-surface-700 flex items-center justify-center flex-shrink-0">
+            {profile?.avatar_url ? (
+              <img src={profile.avatar_url} alt="" className="w-full h-full rounded-full object-cover" />
+            ) : (
+              <User size={18} className="text-neutral-500" />
+            )}
+          </div>
+          <div className="flex-1">
+            {!isAuthenticated && (
+              <input
+                type="text"
+                value={guestName}
+                onChange={(e) => setGuestName(e.target.value)}
+                placeholder="Your name (required)"
+                maxLength={50}
+                className="w-full bg-surface-700 border border-surface-500 rounded-lg px-4 py-2.5 text-white placeholder-neutral-500 focus:outline-none focus:border-brand-500 text-sm mb-2"
               />
-              <div className="flex items-center justify-between mt-2">
-                <span className="text-neutral-500 text-xs">
-                  {newComment.length}/1000
-                </span>
-                <button
-                  type="submit"
-                  disabled={!newComment.trim() || submitting}
-                  className="flex items-center gap-2 px-4 py-2 bg-brand-500 hover:bg-brand-400 disabled:bg-surface-700 disabled:text-neutral-500 text-white font-semibold rounded-lg transition-all text-sm"
-                >
-                  <Send size={14} />
-                  {submitting ? 'Posting...' : 'Post'}
-                </button>
-              </div>
+            )}
+            <textarea
+              value={newComment}
+              onChange={(e) => setNewComment(e.target.value)}
+              placeholder="Write a comment..."
+              rows={3}
+              maxLength={1000}
+              className="w-full bg-surface-700 border border-surface-500 rounded-lg px-4 py-3 text-white placeholder-neutral-500 focus:outline-none focus:border-brand-500 text-sm resize-none"
+            />
+            <div className="flex items-center justify-between mt-2">
+              <span className="text-neutral-500 text-xs">{newComment.length}/1000</span>
+              <button
+                type="submit"
+                disabled={!newComment.trim() || submitting || (!isAuthenticated && !guestName.trim())}
+                className="flex items-center gap-2 px-4 py-2 bg-brand-500 hover:bg-brand-400 disabled:bg-surface-700 disabled:text-neutral-500 text-white font-semibold rounded-lg transition-all text-sm"
+              >
+                <Send size={14} />
+                {submitting ? 'Posting...' : 'Post'}
+              </button>
             </div>
           </div>
-        </form>
-      ) : (
-        <div className="p-6 border-b border-surface-600 text-center">
-          <p className="text-neutral-400 text-sm">
-            Please log in to leave a comment
-          </p>
         </div>
-      )}
+      </form>
 
       {/* Comments List */}
       <div className="divide-y divide-surface-600/50">
@@ -201,7 +209,7 @@ export function CommentsSection({ movieId }: CommentsSectionProps) {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <div>
-                        <p className="text-white font-semibold text-sm">{comment.user_name}</p>
+                        <p className="text-white font-semibold text-sm">{comment.guest_name ?? comment.user_name ?? 'Anonymous'}</p>
                         <p className="text-neutral-500 text-xs">
                           {formatTime(comment._creationTime)}
                           {comment.edited && ' (edited)'}

@@ -94,7 +94,8 @@ export default defineSchema({
   }),
 
   comments: defineTable({
-    user_id: v.id('users'),
+    user_id: v.optional(v.id('users')),
+    guest_name: v.optional(v.string()),
     movie_id: v.id('movies'),
     content: v.string(),
     edited: v.optional(v.boolean()),

@@ -155,15 +155,31 @@ export const adminList = query({
 export const adminStats = query({
   args: {},
   handler: async (ctx) => {
-    // Auth disabled - allow access
     const all = await ctx.db.query('movies').collect();
     const profiles = await ctx.db.query('profiles').collect();
     const totalViews = all.reduce((sum, m) => sum + (m.views_count || 0), 0);
+
+    // Views by genre
+    const genreMap: Record<string, number> = {};
+    for (const m of all) {
+      const views = m.views_count || 0;
+      if (m.type === 'series') {
+        genreMap['Series'] = (genreMap['Series'] || 0) + views;
+      }
+      for (const g of m.genre ?? []) {
+        genreMap[g] = (genreMap[g] || 0) + views;
+      }
+    }
+    const genreViews = Object.entries(genreMap)
+      .map(([genre, views]) => ({ genre, views }))
+      .sort((a, b) => b.views - a.views);
+
     return {
       movies: all.filter((m) => m.type === 'movie').length,
       series: all.filter((m) => m.type === 'series').length,
       users: profiles.length,
       views: totalViews,
+      genreViews,
       recent: all
         .sort((a, b) => b._creationTime - a._creationTime)
         .slice(0, 8)

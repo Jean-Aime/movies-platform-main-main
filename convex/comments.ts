@@ -18,11 +18,15 @@ export const create = mutation({
     movie_id: v.id('movies'),
     content: v.string(),
     userId: v.optional(v.string()),
+    guest_name: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    if (!args.userId || !args.content.trim()) return;
+    if (!args.content.trim()) return;
+    // Must have either a logged-in user or a guest name
+    if (!args.userId && !args.guest_name?.trim()) return;
     await ctx.db.insert('comments', {
-      user_id: args.userId as any,
+      user_id: args.userId ? (args.userId as any) : undefined,
+      guest_name: args.userId ? undefined : args.guest_name?.trim(),
       movie_id: args.movie_id,
       content: args.content.trim(),
     });
