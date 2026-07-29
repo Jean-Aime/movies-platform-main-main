@@ -71,12 +71,13 @@ export function AdminDashboard() {
           ) : (
             <div className="space-y-3">
               {stats.genreViews.map(({ genre, views }) => {
-                const pct = stats.views > 0 ? Math.round((views / stats.views) * 100) : 0;
+                const maxViews = stats.genreViews[0]?.views || 1;
+                const pct = Math.round((views / maxViews) * 100);
                 return (
                   <div key={genre}>
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-neutral-300 text-sm font-medium">{genre}</span>
-                      <span className="text-neutral-400 text-xs">{views.toLocaleString()} views · {pct}%</span>
+                      <span className="text-neutral-400 text-xs">{views.toLocaleString()} views</span>
                     </div>
                     <div className="h-2 bg-surface-600 rounded-full overflow-hidden">
                       <div
