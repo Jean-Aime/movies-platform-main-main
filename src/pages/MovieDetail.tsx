@@ -100,6 +100,29 @@ export function MovieDetail() {
     } catch {}
   };
 
+  // Update OG meta tags dynamically for social sharing
+  useEffect(() => {
+    if (!movie) return;
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    const ogImage = document.querySelector('meta[property="og:image"]');
+    const ogUrl = document.querySelector('meta[property="og:url"]');
+    const twTitle = document.querySelector('meta[name="twitter:title"]');
+    const twDesc = document.querySelector('meta[name="twitter:description"]');
+    const twImage = document.querySelector('meta[name="twitter:image"]');
+    const img = movie.poster_url ?? movie.backdrop_url ?? '';
+    const desc = movie.description ?? `Watch ${movie.title} on Streamoova`;
+    if (ogTitle) ogTitle.setAttribute('content', movie.title);
+    if (ogDesc) ogDesc.setAttribute('content', desc);
+    if (ogImage) ogImage.setAttribute('content', img);
+    if (ogUrl) ogUrl.setAttribute('content', window.location.href);
+    if (twTitle) twTitle.setAttribute('content', movie.title);
+    if (twDesc) twDesc.setAttribute('content', desc);
+    if (twImage) twImage.setAttribute('content', img);
+    document.title = `${movie.title} — Streamoova`;
+    return () => { document.title = 'Streamoova'; };
+  }, [movie]);
+
   // Extract YouTube video ID for embed
   const getYoutubeId = (url?: string | null) => {
     if (!url) return null;
@@ -332,41 +355,45 @@ export function MovieDetail() {
                 No episodes available yet.
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {seasonEpisodes.map((ep) => (
                   <Link
                     key={ep.id}
                     to={`/watch/${movie.id}?ep=${ep.id}`}
-                    className="flex items-center gap-4 p-4 bg-surface-800 hover:bg-surface-750 rounded-xl border border-surface-600 hover:border-brand-500/40 transition-all group"
+                    className="group bg-surface-800 hover:bg-surface-750 rounded-xl border border-surface-600 hover:border-brand-500/40 transition-all overflow-hidden"
                   >
-                    {/* Thumbnail / number */}
-                    <div className="w-14 h-14 rounded-lg overflow-hidden flex-shrink-0 bg-surface-700 relative">
+                    {/* Thumbnail */}
+                    <div className="relative aspect-video bg-surface-700 overflow-hidden">
                       {ep.thumbnail_url ? (
-                        <img src={ep.thumbnail_url} alt={ep.title} className="w-full h-full object-cover" />
+                        <img src={ep.thumbnail_url} alt={ep.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                       ) : (
-                        <div className="w-full h-full bg-surface-600 flex items-center justify-center">
-                          <span className="text-neutral-500 text-sm font-bold">{ep.episode_number}</span>
+                        <div className="w-full h-full bg-gradient-to-br from-surface-600 to-surface-800 flex items-center justify-center">
+                          <span className="text-neutral-400 text-3xl font-bold opacity-30">E{ep.episode_number}</span>
                         </div>
                       )}
                       <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <Play size={18} className="text-white" fill="white" />
+                        <div className="w-12 h-12 rounded-full bg-brand-500 flex items-center justify-center shadow-glow">
+                          <Play size={20} className="text-white ml-0.5" fill="white" />
+                        </div>
                       </div>
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <p className="text-white text-sm font-semibold group-hover:text-brand-300 transition-colors">
-                        E{ep.episode_number} — {ep.title}
-                      </p>
-                      {ep.description && (
-                        <p className="text-neutral-500 text-xs line-clamp-2 mt-0.5">{ep.description}</p>
+                      <div className="absolute top-2 left-2 px-2 py-0.5 bg-black/70 rounded text-white text-xs font-bold">
+                        E{ep.episode_number}
+                      </div>
+                      {ep.duration_minutes && (
+                        <div className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/70 rounded text-white text-xs">
+                          {ep.duration_minutes}m
+                        </div>
                       )}
                     </div>
-
-                    {ep.duration_minutes && (
-                      <span className="text-neutral-500 text-xs flex-shrink-0 bg-surface-700 px-2 py-1 rounded">
-                        {ep.duration_minutes}m
-                      </span>
-                    )}
+                    {/* Info */}
+                    <div className="p-3">
+                      <p className="text-white text-sm font-semibold group-hover:text-brand-300 transition-colors line-clamp-1">
+                        {ep.title}
+                      </p>
+                      {ep.description && (
+                        <p className="text-neutral-500 text-xs line-clamp-2 mt-1 leading-relaxed">{ep.description}</p>
+                      )}
+                    </div>
                   </Link>
                 ))}
               </div>
