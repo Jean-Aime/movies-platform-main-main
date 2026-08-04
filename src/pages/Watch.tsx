@@ -568,14 +568,63 @@ export function Watch() {
               <Link to={`/movie/${movie.id}`} className="px-3 py-1.5 bg-surface-700 hover:bg-surface-600 border border-surface-500 text-neutral-300 text-xs rounded-lg transition-all">Details</Link>
             </div>
           </div>
+
+          {/* Episode grid */}
           {movie.type === 'series' && allEps.length > 0 && (
-            <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">
-              {allEps.map(ep => (
-                <Link key={ep.id} to={`/watch/${movie.id}?ep=${ep.id}`}
-                  className={`flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${ep.id === episode?.id ? 'bg-brand-500 text-white' : 'bg-surface-700 text-neutral-400 hover:text-white hover:bg-surface-600'}`}>
-                  E{ep.episode_number}
-                </Link>
-              ))}
+            <div className="mt-4">
+              <h3 className="text-white text-sm font-semibold mb-3">All Episodes</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                {allEps.map(ep => (
+                  <Link
+                    key={ep.id}
+                    to={`/watch/${movie.id}?ep=${ep.id}`}
+                    className={`group rounded-xl overflow-hidden border transition-all ${
+                      ep.id === episode?.id
+                        ? 'border-brand-500 ring-1 ring-brand-500'
+                        : 'border-surface-600 hover:border-brand-500/40'
+                    }`}
+                  >
+                    {/* Thumbnail */}
+                    <div className="relative aspect-video bg-surface-700 overflow-hidden">
+                      {ep.thumbnail_url ? (
+                        <img src={ep.thumbnail_url} alt={ep.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-surface-600 to-surface-800 flex items-center justify-center">
+                          <span className="text-neutral-400 text-xl font-bold opacity-30">E{ep.episode_number}</span>
+                        </div>
+                      )}
+                      <div className={`absolute inset-0 flex items-center justify-center transition-opacity ${
+                        ep.id === episode?.id ? 'bg-brand-500/20 opacity-100' : 'bg-black/40 opacity-0 group-hover:opacity-100'
+                      }`}>
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                          ep.id === episode?.id ? 'bg-brand-500' : 'bg-black/60'
+                        }`}>
+                          <Play size={14} className="text-white ml-0.5" fill="white" />
+                        </div>
+                      </div>
+                      <div className="absolute top-1.5 left-1.5 px-1.5 py-0.5 bg-black/70 rounded text-white text-xs font-bold">
+                        E{ep.episode_number}
+                      </div>
+                      {ep.duration_minutes && (
+                        <div className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 bg-black/70 rounded text-white text-xs">
+                          {ep.duration_minutes}m
+                        </div>
+                      )}
+                    </div>
+                    {/* Info */}
+                    <div className="p-2 bg-surface-800">
+                      <p className={`text-xs font-semibold line-clamp-1 ${
+                        ep.id === episode?.id ? 'text-brand-300' : 'text-white group-hover:text-brand-300'
+                      } transition-colors`}>
+                        {ep.title}
+                      </p>
+                      {ep.description && (
+                        <p className="text-neutral-500 text-xs line-clamp-1 mt-0.5">{ep.description}</p>
+                      )}
+                    </div>
+                  </Link>
+                ))}
+              </div>
             </div>
           )}
         </div>

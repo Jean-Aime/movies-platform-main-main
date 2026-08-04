@@ -53,6 +53,25 @@ export function MovieDetail() {
     if (id) incrementViews({ id: id as Id<'movies'> }).catch(() => {});
   }, [id]);
 
+  // Update OG meta tags dynamically for social sharing
+  useEffect(() => {
+    if (!movie) return;
+    const img = movie.poster_url ?? movie.backdrop_url ?? '';
+    const desc = movie.description ?? `Watch ${movie.title} on Streamoova`;
+    const tags: [string, string, string][] = [
+      ['meta[property="og:title"]', 'content', movie.title],
+      ['meta[property="og:description"]', 'content', desc],
+      ['meta[property="og:image"]', 'content', img],
+      ['meta[property="og:url"]', 'content', window.location.href],
+      ['meta[name="twitter:title"]', 'content', movie.title],
+      ['meta[name="twitter:description"]', 'content', desc],
+      ['meta[name="twitter:image"]', 'content', img],
+    ];
+    tags.forEach(([sel, attr, val]) => document.querySelector(sel)?.setAttribute(attr, val));
+    document.title = `${movie.title} — Streamoova`;
+    return () => { document.title = 'Streamoova'; };
+  }, [movie]);
+
   const loading = movieRaw === undefined;
 
   if (loading) {
@@ -99,29 +118,6 @@ export function MovieDetail() {
       setTimeout(() => setCopied(false), 2000);
     } catch {}
   };
-
-  // Update OG meta tags dynamically for social sharing
-  useEffect(() => {
-    if (!movie) return;
-    const ogTitle = document.querySelector('meta[property="og:title"]');
-    const ogDesc = document.querySelector('meta[property="og:description"]');
-    const ogImage = document.querySelector('meta[property="og:image"]');
-    const ogUrl = document.querySelector('meta[property="og:url"]');
-    const twTitle = document.querySelector('meta[name="twitter:title"]');
-    const twDesc = document.querySelector('meta[name="twitter:description"]');
-    const twImage = document.querySelector('meta[name="twitter:image"]');
-    const img = movie.poster_url ?? movie.backdrop_url ?? '';
-    const desc = movie.description ?? `Watch ${movie.title} on Streamoova`;
-    if (ogTitle) ogTitle.setAttribute('content', movie.title);
-    if (ogDesc) ogDesc.setAttribute('content', desc);
-    if (ogImage) ogImage.setAttribute('content', img);
-    if (ogUrl) ogUrl.setAttribute('content', window.location.href);
-    if (twTitle) twTitle.setAttribute('content', movie.title);
-    if (twDesc) twDesc.setAttribute('content', desc);
-    if (twImage) twImage.setAttribute('content', img);
-    document.title = `${movie.title} — Streamoova`;
-    return () => { document.title = 'Streamoova'; };
-  }, [movie]);
 
   // Extract YouTube video ID for embed
   const getYoutubeId = (url?: string | null) => {

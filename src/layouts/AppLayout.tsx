@@ -17,17 +17,18 @@ export function AppLayout() {
         <Sidebar mobile onClose={() => setMobileOpen(false)} />
       </div>
       <main className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col">
-        <div className="md:hidden flex items-center gap-4 px-4 py-2.5 bg-surface-800 border-b border-surface-600 sticky top-0 z-[60]">
-          <button onClick={() => setMobileOpen(true)} className="text-neutral-400 hover:text-white transition-colors">
+        <div className="md:hidden flex items-center gap-3 px-3 py-2.5 bg-surface-800 border-b border-surface-600 sticky top-0 z-[60]">
+          <button onClick={() => setMobileOpen(true)} className="text-neutral-400 hover:text-white transition-colors flex-shrink-0">
             <Menu size={22} />
           </button>
-          <Link to="/" className="flex items-center gap-2 flex-1 hover:opacity-80 transition-opacity">
+          <Link to="/" className="flex items-center gap-2 flex-shrink-0 hover:opacity-80 transition-opacity">
             <div className="w-7 h-7 rounded-md bg-brand-500 flex items-center justify-center shadow-glow">
               <span className="text-white font-bold text-xs">S</span>
             </div>
-            <span className="text-white font-bold text-sm">Streamoova</span>
           </Link>
-          <GlobalSearch />
+          <div className="flex-1 min-w-0">
+            <GlobalSearch />
+          </div>
         </div>
         <div className="hidden md:flex items-center justify-center px-6 py-3 bg-surface-800/95 backdrop-blur-sm border-b border-surface-600 sticky top-0 z-[60]">
           <GlobalSearch />
